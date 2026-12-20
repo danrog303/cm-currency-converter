@@ -6,9 +6,31 @@
   --text: #f5f7ff;
   --muted: #c4d2e8;
   --accent: #baff5c;
+  --accent-hover: #d0ff93;
+  --accent-active: #a9e94f;
+  --accent-border: transparent;
+  --accent-text: #baff5c;
+  --on-accent: #17260e;
+  --error: #ffabab;
   background: var(--background);
   color: var(--text);
   font: 14px/1.4 system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --background: #ffffff;
+    --surface: #ffffff;
+    --border: #7a889e;
+    --text: #111828;
+    --muted: #4a5871;
+    --accent-hover: #a9e94f;
+    --accent-active: #98d93f;
+    --accent-border: #6fae1f;
+    --accent-text: #2f6a00;
+    --error: #b42318;
+  }
 }
 
 body {
@@ -62,19 +84,19 @@ body {
 }
 
 .popup button {
-  border-color: transparent;
+  border-color: var(--accent-border);
   background: var(--accent);
-  color: #17260e;
+  color: var(--on-accent);
   font-weight: 700;
   cursor: pointer;
 }
 
 .popup button:hover:enabled {
-  background: #d0ff93;
+  background: var(--accent-hover);
 }
 
 .popup button:active:enabled {
-  background: #a9e94f;
+  background: var(--accent-active);
 }
 
 .popup button:disabled {
@@ -83,7 +105,7 @@ body {
 }
 
 .popup :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
 
@@ -99,12 +121,12 @@ body {
 }
 
 .popup .status[data-tone="success"] {
-  color: var(--accent);
+  color: var(--accent-text);
   margin-bottom: 6px;
 }
 
 .popup .status[data-tone="error"] {
-  color: #ffabab;
+  color: var(--error);
 }
 
 .popup-footer {
@@ -122,5 +144,5 @@ body {
 
 .popup-footer a:hover,
 .popup-footer a:focus-visible {
-  color: var(--accent);
+  color: var(--accent-text);
 }
