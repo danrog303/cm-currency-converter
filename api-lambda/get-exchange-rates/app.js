@@ -96,13 +96,21 @@ const putExchangeRatesInCache = async (exchangeRatesToCache) => {
 const fetchExchangeRateFromRemoteApi = async (sourceCurrency) => {
     const exchangeRatesApiKey = await getExchangeRatesApiKey();
     const exchangeRateEndpoint = `https://v6.exchangerate-api.com/v6/${exchangeRatesApiKey}/latest/${sourceCurrency}`;
-    const exchangeRateJson = await fetch(exchangeRateEndpoint);
+    let exchangeRateJson;
+    try {
+        exchangeRateJson = await fetch(exchangeRateEndpoint);
+    } catch (error) {
+        // node-fetch puts the request URL, and with it the API key, in its error message.
+        throw new Error(`Exchange Rates API request failed: ${error.code ?? error.type ?? error.name}`);
+    }
     const exchangeRateData = await exchangeRateJson.json().catch(() => null);
 
     const rates = exchangeRateData?.['conversion_rates'];
     const lastUpdateTime = new Date(exchangeRateData?.['time_last_update_utc']);
-    if (exchangeRateData?.['result'] !== "success" || typeof rates !== "object" || rates === null
-        || Number.isNaN(lastUpdateTime.getTime())) {
+    if (!exchangeRateJson.ok || exchangeRateData?.['result'] !== "success" || typeof rates !== "object"
+        || rates === null || Number.isNaN(lastUpdateTime.getTime())) {
+        const errorType = exchangeRateData?.["error-type"] ?? "unknown";
+        console.error(`Exchange Rates API request failed: HTTP ${exchangeRateJson.status}, error type: ${errorType}`);
         return null;
     }
 
@@ -125,18 +133,16 @@ const errorResponse = (statusCode, message) => ({
  * Handles GET request to the API Gateway HTTP endpoint.
  */
 export const lambdaHandler = async (event) => {
-    console.log("Currency exchange rate request received:", JSON.stringify(event));
     const sourceCurrencySymbol = event.pathParameters?.sourceCurrencySymbol?.toUpperCase();
     if (!supportedCurrencies.has(sourceCurrencySymbol)) {
         return errorResponse(400, "Unsupported currency");
     }
 
-    console.log("Fetching exchange rate from cache");
-    let cacheHit = true;
     let currencyExchangeRate = await fetchExchangeRatesFromCache(sourceCurrencySymbol);
-    if (currencyExchangeRate === null) {
-        console.log("Cache miss, fetching exchange rate from remote API");
-        cacheHit = false;
+    const cacheHit = currencyExchangeRate !== null;
+    // One short line per request. The currency code was checked against the allowlist above.
+    console.log(JSON.stringify({ currency: sourceCurrencySymbol, cacheHit }));
+    if (!cacheHit) {
         currencyExchangeRate = await fetchExchangeRateFromRemoteApi(sourceCurrencySymbol);
         if (currencyExchangeRate === null) {
             return errorResponse(502, "Exchange rates are temporarily unavailable");
@@ -150,7 +156,6 @@ export const lambdaHandler = async (event) => {
         responseType: cacheHit ? "cached" : "fresh"
     }
 
-    console.log("Currency exchange rate response:", JSON.stringify(lambdaResponse));
     return {
         statusCode: 200,
         body: JSON.stringify(lambdaResponse),
