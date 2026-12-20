@@ -85,8 +85,19 @@ const putExchangeRatesInCache = async (exchangeRatesToCache) => {
 const fetchExchangeRateFromRemoteApi = async (sourceCurrency) => {
     const exchangeRatesApiKey = await getExchangeRatesApiKey();
     const exchangeRateEndpoint = `https://v6.exchangerate-api.com/v6/${exchangeRatesApiKey}/latest/${sourceCurrency}`;
-    const exchangeRateJson = await fetch(exchangeRateEndpoint);
-    const exchangeRateData = await exchangeRateJson.json();
+    let exchangeRateJson;
+    try {
+        exchangeRateJson = await fetch(exchangeRateEndpoint);
+    } catch (error) {
+        // node-fetch puts the request URL, and with it the API key, in its error message.
+        throw new Error(`Exchange Rates API request failed: ${error.code ?? error.type ?? error.name}`);
+    }
+
+    const exchangeRateData = await exchangeRateJson.json().catch(() => null);
+    if (!exchangeRateJson.ok || exchangeRateData?.result !== "success") {
+        const errorType = exchangeRateData?.["error-type"] ?? "unknown";
+        throw new Error(`Exchange Rates API request failed: HTTP ${exchangeRateJson.status}, error type: ${errorType}`);
+    }
 
     const rates = exchangeRateData['conversion_rates'];
     const lastUpdateDate = new Date(exchangeRateData['time_last_update_utc']).toISOString().slice(0, 10);
@@ -97,16 +108,15 @@ const fetchExchangeRateFromRemoteApi = async (sourceCurrency) => {
  * Handles GET request to the API Gateway HTTP endpoint.
  */
 export const lambdaHandler = async (event) => {
-    console.log("Currency exchange rate request received:", JSON.stringify(event));
     let { sourceCurrencySymbol } = event.pathParameters;
     sourceCurrencySymbol = sourceCurrencySymbol.toUpperCase();
-    
-    console.log("Fetching exchange rate from cache");
-    let cacheHit = true;
+
     let currencyExchangeRate = await fetchExchangeRatesFromCache(sourceCurrencySymbol);
-    if (currencyExchangeRate === null) {
-        console.log("Cache miss, fetching exchange rate from remote API");
-        cacheHit = false;
+    const cacheHit = currencyExchangeRate !== null;
+    // One short line per request. JSON.stringify escapes the user-supplied path parameter,
+    // and slice() caps its length, so it cannot inject or bloat log lines.
+    console.log(JSON.stringify({ currency: sourceCurrencySymbol.slice(0, 16), cacheHit }));
+    if (!cacheHit) {
         currencyExchangeRate = await fetchExchangeRateFromRemoteApi(sourceCurrencySymbol);
         await putExchangeRatesInCache(currencyExchangeRate);
     }
@@ -117,7 +127,6 @@ export const lambdaHandler = async (event) => {
         responseType: cacheHit ? "cached" : "fresh"
     }
 
-    console.log("Currency exchange rate response:", JSON.stringify(lambdaResponse));
     return {
         statusCode: 200,
         body: JSON.stringify(lambdaResponse),

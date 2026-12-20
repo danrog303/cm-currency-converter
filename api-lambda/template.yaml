@@ -38,6 +38,8 @@ Resources:
             ParameterName: !Ref ExchangeRatesApiKeyParameterName
       Architectures:
       - x86_64
+      LoggingConfig:
+        LogGroup: !Ref CurrencyConversionLambdaLogGroup
       Events:
         ConvertCurrenciesRequest:
           Type: Api
@@ -45,6 +47,17 @@ Resources:
             RestApiId: !Ref CurrencyConversionApi
             Path: /currency/{sourceCurrencySymbol}
             Method: get
+
+  # Lambda creates its default log group without retention, so the function logs
+  # to this stack-managed group instead. The old /aws/lambda/currency-conversion-lambda
+  # group is not managed by the stack and has to be cleaned up manually.
+  CurrencyConversionLambdaLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: /aws/lambda/currency-conversion-lambda-v2
+      RetentionInDays: 14
 
   CurrencyConversionCache:
     Type: AWS::DynamoDB::Table
