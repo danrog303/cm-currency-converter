@@ -42,7 +42,8 @@ Resources:
               Action:
                 - dynamodb:GetItem
                 - dynamodb:PutItem
-              Resource: !GetAtt CurrencyConversionCache.Arn
+              # Built from the table name: !GetAtt ...Arn would need dynamodb:DescribeTable for the deploy role.
+              Resource: !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CurrencyConversionCache}"
             - Sid: ReadExchangeRatesApiKey
               Effect: Allow
               Action: ssm:GetParameter
