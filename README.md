@@ -4,8 +4,6 @@
 [![CI/CD status](https://img.shields.io/github/actions/workflow/status/danrog303/cm-currency-converter/delivery.yml?branch=main&event=push&label=ci%2Fcd&logo=github)](https://github.com/danrog303/cm-currency-converter/actions/workflows/delivery.yml)
 > Browser extension for converting item prices on Cardmarket.com
 
-Polish version of readme file 🇵🇱 [is available here](https://github.com/danrog303/cm-currency-converter/blob/main/README.pl.md).
-
 ## ℹ️ What is this project?
 **cm-currency-converter** (in short ccc) is a browser extension that enables price conversion on https://cardmarket.com. By default, the website displays prices only in Euros, but with the use of the extension, it is possible to convert prices to any currency of your choice.
 
