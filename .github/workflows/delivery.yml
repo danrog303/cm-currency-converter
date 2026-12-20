@@ -40,6 +40,13 @@ jobs:
           name: chrome-extension
           path: plasmo-extension/build/chrome-mv3-prod.zip
           if-no-files-found: error
+      - run: pnpm build --target=firefox-mv3
+      - run: pnpm package --target=firefox-mv3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firefox-extension
+          path: plasmo-extension/build/firefox-mv3-prod.zip
+          if-no-files-found: error
 
   backend:
     runs-on: ubuntu-latest
