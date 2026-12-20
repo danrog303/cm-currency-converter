@@ -1,6 +1,11 @@
 import { isShoppingCartSection } from "../utils/cart-page"
 import { syncCartSupportBanner } from "../utils/cart-support-banner"
 import { getCurrencyDisplayFormat, type CurrencyDisplayFormat } from "../types/currency"
+import {
+  createConvertedPriceElement,
+  hideTooltipIfAnchorDetached,
+  initializeOriginalPriceTooltip
+} from "../utils/original-price-tooltip"
 
 export const config = {
   matches: ["https://www.cardmarket.com/*"]
@@ -266,6 +271,24 @@ const isAlreadyAnnotatedEuroPrice = (
   )
 }
 
+// Elements that render only their text, so a price wrapped in a <span> would not get a tooltip.
+const TEXT_ONLY_TAG_NAMES = new Set(["OPTION", "TEXTAREA", "TITLE"])
+const LINE_BREAK_REGEX = /\r\n|[\r\n]/
+
+// Mirror what assigning innerText does: every line break becomes a <br>.
+const createTextNodes = (text: string): Node[] => {
+  const nodes: Node[] = []
+  text.split(LINE_BREAK_REGEX).forEach((line, lineIndex) => {
+    if (lineIndex > 0) {
+      nodes.push(document.createElement("br"))
+    }
+    if (line !== "") {
+      nodes.push(document.createTextNode(line))
+    }
+  })
+  return nodes
+}
+
 const replaceCurrencyStringsInElement = async (
   domElement: HTMLElement,
   settings: CurrencySettings
@@ -281,12 +304,16 @@ const replaceCurrencyStringsInElement = async (
   }
 
   const isCartPage = isShoppingCartSection(window.location.pathname)
-  const keepOriginalPrice = isCartPage && settings.code !== "EUR"
+  const isEuroTarget = settings.code === "EUR"
+  const keepOriginalPrice = isCartPage && !isEuroTarget
+  // The cart already shows the Euro price next to the converted one, so it needs no tooltip.
+  const showOriginalPriceTooltip =
+    !isCartPage && !isEuroTarget && !TEXT_ONLY_TAG_NAMES.has(domElement.tagName)
 
-  // Replace from the last match to the first, so earlier match indexes stay valid.
-  const matchesFromEnd = [...matchesToConvert].reverse()
-  let updatedText = originalText
-  for (const match of matchesFromEnd) {
+  const updatedNodes: Node[] = []
+  let pendingText = ""
+  let textStartIndex = 0
+  for (const match of matchesToConvert) {
     const priceInEuroString = match[0]
     const priceInEuro = parseFloat(
       priceInEuroString.replace(/[€\s]/g, "").replace(",", ".")
@@ -299,13 +326,22 @@ const replaceCurrencyStringsInElement = async (
       settings,
       keepOriginalPrice
     )
-    const textBeforeMatch = updatedText.slice(0, match.index)
-    const textAfterMatch = updatedText.slice(match.index + priceInEuroString.length)
-    updatedText = `${textBeforeMatch}${formattedPrice}${textAfterMatch}`
+    pendingText += originalText.slice(textStartIndex, match.index)
+    textStartIndex = match.index + priceInEuroString.length
+
+    if (showOriginalPriceTooltip) {
+      const priceElement = createConvertedPriceElement(formattedPrice, priceInEuroString)
+      updatedNodes.push(...createTextNodes(pendingText), priceElement)
+      pendingText = ""
+    } else {
+      pendingText += formattedPrice
+    }
   }
+  pendingText += originalText.slice(textStartIndex)
+  updatedNodes.push(...createTextNodes(pendingText))
 
   observer?.disconnect()
-  domElement.innerText = updatedText
+  domElement.replaceChildren(...updatedNodes)
   resumeObserver()
 }
 
@@ -342,6 +378,7 @@ const resumeObserver = () => {
 }
 
 const onContentMutated: MutationCallback = () => {
+  hideTooltipIfAnchorDetached()
   syncCartSupportBanner()
   convertCurrenciesInDocumentBody()
 }
@@ -368,6 +405,7 @@ const initialize = async () => {
 
   subscribeToCurrencySettingChanges()
   syncCartSupportBanner()
+  initializeOriginalPriceTooltip()
   startObserver()
   convertCurrenciesInDocumentBody()
 }
