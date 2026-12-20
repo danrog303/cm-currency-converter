@@ -12,8 +12,6 @@ interface StatusMessage {
 
 function IndexPopup() {
   const [currencyCode, setCurrencyCode] = useState<string>(DEFAULT_CURRENCY.code)
-  const [currencySymbol, setCurrencySymbol] = useState<string>(DEFAULT_CURRENCY.symbol)
-  const [symbolDirty, setSymbolDirty] = useState<boolean>(false)
   const [status, setStatus] = useState<StatusMessage | null>(null)
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const [isInitialized, setIsInitialized] = useState<boolean>(false)
@@ -22,40 +20,25 @@ function IndexPopup() {
     const loadSettings = async () => {
       const settings = await readCurrencySettings()
       setCurrencyCode(settings.code)
-      setCurrencySymbol(settings.symbol)
       setIsInitialized(true)
     }
     loadSettings()
   }, [])
-
-  const handleSymbolChange = (value: string) => {
-    setCurrencySymbol(value)
-    setSymbolDirty(true)
-  }
-
-  const handleCodeChange = (value: string) => {
-    setCurrencyCode(value)
-    const preset = CURRENCY_PRESETS.find((entry) => entry.code === value)
-    if (preset && !symbolDirty) {
-      setCurrencySymbol(preset.symbol)
-      setSymbolDirty(false)
-    }
-  }
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setStatus(null)
     setIsLoading(true)
 
+    const selectedPreset = CURRENCY_PRESETS.find((entry) => entry.code === currencyCode)
     const payload: CurrencySettings = {
       code: currencyCode,
-      symbol: currencySymbol
+      symbol: selectedPreset?.symbol ?? currencyCode
     }
 
     try {
       await writeCurrencySettings(payload)
       setStatus({ message: "Saved! Refresh Cardmarket pages.", tone: "success" })
-      setSymbolDirty(false)
     } catch (error) {
       console.error("[CCC] Failed to persist currency settings", error)
       setStatus({ message: "Failed to save settings.", tone: "error" })
@@ -80,7 +63,7 @@ function IndexPopup() {
           Target Currency
           <select
             value={currencyCode}
-            onChange={(e: ChangeEvent<HTMLSelectElement>) => handleCodeChange(e.target.value)}
+            onChange={(e: ChangeEvent<HTMLSelectElement>) => setCurrencyCode(e.target.value)}
             required
           >
             {CURRENCY_PRESETS.map((preset) => (
@@ -89,16 +72,6 @@ function IndexPopup() {
               </option>
             ))}
           </select>
-        </label>
-        <label>
-          Display Symbol
-          <input
-            type="text"
-            value={currencySymbol}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => handleSymbolChange(e.target.value)}
-            maxLength={4}
-            required
-          />
         </label>
         <p className="hint">
           Changing currency may require refreshing open Cardmarket tabs.
