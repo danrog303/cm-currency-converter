@@ -3,9 +3,18 @@ export interface CurrencySettings {
   symbol: string
 }
 
-export interface CurrencyPreset {
-  code: string
+export type SymbolPosition = "before" | "after"
+
+export type DecimalSeparator = "," | "."
+
+export interface CurrencyDisplayFormat {
   symbol: string
+  symbolPosition: SymbolPosition
+  decimalSeparator: DecimalSeparator
+}
+
+export interface CurrencyPreset extends CurrencyDisplayFormat {
+  code: string
   label: string
 }
 
@@ -17,17 +26,83 @@ export const DEFAULT_CURRENCY: CurrencySettings = {
 }
 
 export const CURRENCY_PRESETS: CurrencyPreset[] = [
-  { code: "PLN", symbol: "zł", label: "Złoty polski (PLN)" },
-  { code: "USD", symbol: "$", label: "US Dollar (USD)" },
-  { code: "EUR", symbol: "€", label: "Euro (EUR)" },
-  { code: "GBP", symbol: "£", label: "British Pound (GBP)" },
-  { code: "CHF", symbol: "CHF", label: "Schweizer Franken (CHF)" },
-  { code: "CZK", symbol: "Kč", label: "Česká koruna (CZK)" },
-  { code: "HUF", symbol: "Ft", label: "Magyar forint (HUF)" },
-  { code: "SEK", symbol: "kr", label: "Svensk krona (SEK)" },
-  { code: "NOK", symbol: "kr", label: "Norske kroner (NOK)" },
-  { code: "DKK", symbol: "kr", label: "Dansk krone (DKK)" },
-  { code: "RON", symbol: "lei", label: "Leu românesc (RON)" }
+  {
+    code: "PLN",
+    symbol: "zł",
+    label: "Złoty polski (PLN)",
+    symbolPosition: "after",
+    decimalSeparator: ","
+  },
+  {
+    code: "USD",
+    symbol: "$",
+    label: "US Dollar (USD)",
+    symbolPosition: "before",
+    decimalSeparator: "."
+  },
+  {
+    code: "EUR",
+    symbol: "€",
+    label: "Euro (EUR)",
+    symbolPosition: "after",
+    decimalSeparator: ","
+  },
+  {
+    code: "GBP",
+    symbol: "£",
+    label: "British Pound (GBP)",
+    symbolPosition: "before",
+    decimalSeparator: "."
+  },
+  {
+    code: "CHF",
+    symbol: "CHF",
+    label: "Schweizer Franken (CHF)",
+    symbolPosition: "after",
+    decimalSeparator: "."
+  },
+  {
+    code: "CZK",
+    symbol: "Kč",
+    label: "Česká koruna (CZK)",
+    symbolPosition: "after",
+    decimalSeparator: ","
+  },
+  {
+    code: "HUF",
+    symbol: "Ft",
+    label: "Magyar forint (HUF)",
+    symbolPosition: "after",
+    decimalSeparator: ","
+  },
+  {
+    code: "SEK",
+    symbol: "kr",
+    label: "Svensk krona (SEK)",
+    symbolPosition: "after",
+    decimalSeparator: ","
+  },
+  {
+    code: "NOK",
+    symbol: "kr",
+    label: "Norske kroner (NOK)",
+    symbolPosition: "after",
+    decimalSeparator: ","
+  },
+  {
+    code: "DKK",
+    symbol: "kr",
+    label: "Dansk krone (DKK)",
+    symbolPosition: "after",
+    decimalSeparator: ","
+  },
+  {
+    code: "RON",
+    symbol: "lei",
+    label: "Leu românesc (RON)",
+    symbolPosition: "after",
+    decimalSeparator: ","
+  }
 ]
 
 export const isCurrencySettings = (payload: unknown): payload is CurrencySettings => {
@@ -44,3 +119,21 @@ export const normalizeCurrencySettings = (settings: CurrencySettings): CurrencyS
   symbol: settings.symbol.trim() || settings.code.trim() || DEFAULT_CURRENCY.symbol
 })
 
+// Presets define how a known currency is displayed. A stored code without a preset
+// keeps its stored symbol and falls back to the "12,34 symbol" format.
+export const getCurrencyDisplayFormat = (settings: CurrencySettings): CurrencyDisplayFormat => {
+  const preset = CURRENCY_PRESETS.find((entry) => entry.code === settings.code)
+  if (preset) {
+    return {
+      symbol: preset.symbol,
+      symbolPosition: preset.symbolPosition,
+      decimalSeparator: preset.decimalSeparator
+    }
+  }
+
+  return {
+    symbol: settings.symbol,
+    symbolPosition: "after",
+    decimalSeparator: ","
+  }
+}
