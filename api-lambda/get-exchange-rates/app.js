@@ -94,6 +94,23 @@ const fetchExchangeRateFromRemoteApi = async (sourceCurrency) => {
 };
 
 /**
+ * Builds the Cache-Control value for a successful response.
+ * Rates change once per UTC day, so today's rates may be cached until the next UTC midnight.
+ * Rates that are not dated today (the upstream API has not published today's rates yet)
+ * must not be cached, so the next request can pick up today's rates.
+ */
+const getCacheControlHeader = (lastUpdateDate) => {
+    const now = new Date();
+    if (lastUpdateDate !== now.toISOString().slice(0, 10)) {
+        return "no-cache";
+    }
+
+    const nextUtcMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+    const secondsUntilNextUtcMidnight = Math.floor((nextUtcMidnight - now.getTime()) / 1000);
+    return `public, max-age=${secondsUntilNextUtcMidnight}`;
+};
+
+/**
  * Handles GET request to the API Gateway HTTP endpoint.
  */
 export const lambdaHandler = async (event) => {
@@ -123,6 +140,7 @@ export const lambdaHandler = async (event) => {
         body: JSON.stringify(lambdaResponse),
         headers: {
             "Access-Control-Allow-Origin": "*",
+            "Cache-Control": getCacheControlHeader(currencyExchangeRate.lastUpdateDate),
         }
     };
 };
