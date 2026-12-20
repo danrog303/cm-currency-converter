@@ -215,17 +215,18 @@ const formatConvertedPrice = (
   localPrice: number,
   originalEuroString: string,
   settings: CurrencySettings,
-  showOriginalPrice: boolean
+  keepOriginalPrice: boolean
 ): string => {
   const formattedLocalPrice = formatLocalCurrency(localPrice, settings)
-  return showOriginalPrice
-    ? `${formattedLocalPrice} (${originalEuroString})`
+  return keepOriginalPrice
+    ? `${originalEuroString} (${formattedLocalPrice})`
     : formattedLocalPrice
 }
 
-// Matches the text right before an original Euro price that was already annotated,
-// e.g. the "123,45 zł (" part of "123,45 zł (28,50 €)".
-const ANNOTATED_PRICE_PREFIX_REGEX = /\d[,.]\d{2} [^\s()€]+ \($/
+// Matches the text right after a Euro price that was already annotated,
+// e.g. the " (114,00 zł)" part of "28,50 € (114,00 zł)".
+const LOCAL_PRICE_ANNOTATION_REGEX = /^ \(\d+[,.]\d{2} [^\s()€]+\)/
+const LOCAL_PRICE_ANNOTATION_START_REGEX = /^ \(\d+[,.]\d{2} /
 
 const isAlreadyAnnotatedEuroPrice = (
   text: string,
@@ -233,14 +234,17 @@ const isAlreadyAnnotatedEuroPrice = (
   matchLength: number,
   settings: CurrencySettings
 ): boolean => {
-  const textBeforeMatch = text.slice(0, matchIndex)
   const textAfterMatch = text.slice(matchIndex + matchLength)
-  const isClosedByParenthesis = textAfterMatch.startsWith(")")
-  const isOpenedByLocalPrice =
-    textBeforeMatch.endsWith(`${settings.symbol} (`) ||
-    ANNOTATED_PRICE_PREFIX_REGEX.test(textBeforeMatch)
+  const closingParenthesisIndex = textAfterMatch.indexOf(")")
+  const annotationCandidate =
+    closingParenthesisIndex === -1 ? "" : textAfterMatch.slice(0, closingParenthesisIndex + 1)
 
-  return isClosedByParenthesis && isOpenedByLocalPrice
+  // The explicit symbol check also covers custom symbols that contain whitespace.
+  const hasCurrentSymbolAnnotation =
+    LOCAL_PRICE_ANNOTATION_START_REGEX.test(annotationCandidate) &&
+    annotationCandidate.endsWith(` ${settings.symbol})`)
+
+  return hasCurrentSymbolAnnotation || LOCAL_PRICE_ANNOTATION_REGEX.test(textAfterMatch)
 }
 
 const replaceCurrencyStringsInElement = async (
@@ -258,7 +262,7 @@ const replaceCurrencyStringsInElement = async (
   }
 
   const isCartPage = isShoppingCartSection(window.location.pathname)
-  const showOriginalPrice = isCartPage && settings.code !== "EUR"
+  const keepOriginalPrice = isCartPage && settings.code !== "EUR"
 
   // Replace from the last match to the first, so earlier match indexes stay valid.
   const matchesFromEnd = [...matchesToConvert].reverse()
@@ -274,7 +278,7 @@ const replaceCurrencyStringsInElement = async (
       localCurrencyPrice,
       priceInEuroString,
       settings,
-      showOriginalPrice
+      keepOriginalPrice
     )
     const textBeforeMatch = updatedText.slice(0, match.index)
     const textAfterMatch = updatedText.slice(match.index + priceInEuroString.length)
