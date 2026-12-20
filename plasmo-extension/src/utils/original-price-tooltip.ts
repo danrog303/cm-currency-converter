@@ -12,9 +12,6 @@ const VIEWPORT_MARGIN_PX = 4
 const PRICE_STYLE = `
 ${ORIGINAL_PRICE_SELECTOR} {
   cursor: help;
-  text-decoration: underline dotted;
-  text-decoration-skip-ink: none;
-  text-underline-offset: 2px;
 }
 `
 
