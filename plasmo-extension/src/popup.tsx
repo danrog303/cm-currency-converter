@@ -5,6 +5,10 @@ import { COFFEE_ICON_PATH, SUPPORT_LINK_TEXT, SUPPORT_URL } from "./utils/suppor
 
 import "./popup.css"
 
+// Firefox for Android opens the popup as a full-screen page, where the fixed desktop width would not fit narrow phones.
+const isAndroid = navigator.userAgent.includes("Android")
+document.documentElement.toggleAttribute("data-android", isAndroid)
+
 interface StatusMessage {
   message: string
   tone: "info" | "success" | "error"
