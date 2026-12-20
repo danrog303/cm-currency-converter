@@ -58,6 +58,15 @@ jobs:
           name: opera-extension
           path: plasmo-extension/build/opera-mv3-prod.zip
           if-no-files-found: error
+      - run: pnpm build --target=edge-mv3
+      - run: pnpm package --target=edge-mv3
+      - name: Validate Edge ZIP
+        run: python ../.github/scripts/edge-store.py validate build/edge-mv3-prod.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: edge-extension
+          path: plasmo-extension/build/edge-mv3-prod.zip
+          if-no-files-found: error
 
   backend:
     runs-on: ubuntu-latest
@@ -166,3 +175,22 @@ jobs:
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         run: python .github/scripts/firefox-store.py submit "$RUNNER_TEMP/firefox-mv3-prod.zip" "$RUNNER_TEMP/firefox-source.zip"
+
+  edge-add-ons:
+    needs: deploy-aws
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: edge-extension
+          path: ${{ runner.temp }}
+      - name: Submit newer version for review
+        env:
+          EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID }}
+          EDGE_CRX_ID: ${{ vars.EDGE_CRX_ID }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+        run: python .github/scripts/edge-store.py submit "$RUNNER_TEMP/edge-mv3-prod.zip"
