@@ -1,3 +1,4 @@
+import { isShoppingCartSection } from "../utils/cart-page"
 import { syncCartSupportBanner } from "../utils/cart-support-banner"
 
 export const config = {
@@ -210,27 +211,78 @@ const formatLocalCurrency = (value: number, settings: CurrencySettings): string 
   return `${value.toFixed(2).replace(".", ",")} ${settings.symbol}`
 }
 
+const formatConvertedPrice = (
+  localPrice: number,
+  originalEuroString: string,
+  settings: CurrencySettings,
+  keepOriginalPrice: boolean
+): string => {
+  const formattedLocalPrice = formatLocalCurrency(localPrice, settings)
+  return keepOriginalPrice
+    ? `${originalEuroString} (${formattedLocalPrice})`
+    : formattedLocalPrice
+}
+
+// Matches the text right after a Euro price that was already annotated,
+// e.g. the " (114,00 zł)" part of "28,50 € (114,00 zł)".
+const LOCAL_PRICE_ANNOTATION_REGEX = /^ \(\d+[,.]\d{2} [^\s()€]+\)/
+const LOCAL_PRICE_ANNOTATION_START_REGEX = /^ \(\d+[,.]\d{2} /
+
+const isAlreadyAnnotatedEuroPrice = (
+  text: string,
+  matchIndex: number,
+  matchLength: number,
+  settings: CurrencySettings
+): boolean => {
+  const textAfterMatch = text.slice(matchIndex + matchLength)
+  const closingParenthesisIndex = textAfterMatch.indexOf(")")
+  const annotationCandidate =
+    closingParenthesisIndex === -1 ? "" : textAfterMatch.slice(0, closingParenthesisIndex + 1)
+
+  // The explicit symbol check also covers custom symbols that contain whitespace.
+  const hasCurrentSymbolAnnotation =
+    LOCAL_PRICE_ANNOTATION_START_REGEX.test(annotationCandidate) &&
+    annotationCandidate.endsWith(` ${settings.symbol})`)
+
+  return hasCurrentSymbolAnnotation || LOCAL_PRICE_ANNOTATION_REGEX.test(textAfterMatch)
+}
+
 const replaceCurrencyStringsInElement = async (
   domElement: HTMLElement,
   settings: CurrencySettings
 ) => {
   const originalText = domElement.innerText
-  const matches = [...originalText.matchAll(PRICE_REGEX)]
+  const allMatches = [...originalText.matchAll(PRICE_REGEX)]
+  const matchesToConvert = allMatches.filter(
+    (match) => !isAlreadyAnnotatedEuroPrice(originalText, match.index, match[0].length, settings)
+  )
 
-  if (matches.length === 0) {
+  if (matchesToConvert.length === 0) {
     return
   }
 
+  const isCartPage = isShoppingCartSection(window.location.pathname)
+  const keepOriginalPrice = isCartPage && settings.code !== "EUR"
+
+  // Replace from the last match to the first, so earlier match indexes stay valid.
+  const matchesFromEnd = [...matchesToConvert].reverse()
   let updatedText = originalText
-  for (const match of matches) {
+  for (const match of matchesFromEnd) {
     const priceInEuroString = match[0]
     const priceInEuro = parseFloat(
       priceInEuroString.replace(/[€\s]/g, "").replace(",", ".")
     )
 
     const localCurrencyPrice = await convertEuroToLocalCurrency(priceInEuro, settings)
-    const formattedPrice = formatLocalCurrency(localCurrencyPrice, settings)
-    updatedText = updatedText.replaceAll(priceInEuroString, formattedPrice)
+    const formattedPrice = formatConvertedPrice(
+      localCurrencyPrice,
+      priceInEuroString,
+      settings,
+      keepOriginalPrice
+    )
+    const textBeforeMatch = updatedText.slice(0, match.index)
+    const textAfterMatch = updatedText.slice(match.index + priceInEuroString.length)
+    updatedText = `${textBeforeMatch}${formattedPrice}${textAfterMatch}`
   }
 
   observer?.disconnect()
