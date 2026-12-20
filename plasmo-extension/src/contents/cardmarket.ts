@@ -39,8 +39,10 @@ const OBSERVER_OPTIONS: MutationObserverInit = { childList: true, subtree: true 
 let activeCurrencySettings: CurrencySettings = DEFAULT_CURRENCY_SETTINGS
 const exchangeRatePromises = new Map<string, Promise<number>>()
 
+const EXCHANGE_RATE_CACHE_KEY_PREFIX = "ccc-exchangeRate-"
+
 const getExchangeRateCacheKey = (currencyCode: string) =>
-  `ccc-exchangeRate-${currencyCode}`
+  `${EXCHANGE_RATE_CACHE_KEY_PREFIX}${currencyCode}`
 
 const getExchangeRateEndpoint = (currencyCode: string) =>
   `https://34wx13a345.execute-api.eu-central-1.amazonaws.com/Prod/currency/${currencyCode}`
@@ -126,22 +128,80 @@ const subscribeToCurrencySettingChanges = () => {
   }
 }
 
-const readCachedExchangeRate = (currencyCode: string): CurrencyCacheData | null => {
-  const cacheKey = getExchangeRateCacheKey(currencyCode)
+// The cache lives in the extension's own storage. The page's localStorage would let
+// Cardmarket scripts read the selected currency and change the cached rate.
+const getChromeStorageLocal = () => {
   try {
-    const rawCache = localStorage.getItem(cacheKey)
-    return rawCache === null ? null : (JSON.parse(rawCache) as CurrencyCacheData)
+    if (typeof chrome !== "undefined" && chrome?.storage?.local) {
+      return chrome.storage.local
+    }
   } catch {
-    return null
+    // Ignore
   }
+
+  return null
+}
+
+const isCurrencyCacheData = (payload: unknown): payload is CurrencyCacheData => {
+  if (typeof payload !== "object" || payload === null) {
+    return false
+  }
+
+  const candidate = payload as Record<string, unknown>
+  const hasValidRate =
+    typeof candidate.rate === "number" && Number.isFinite(candidate.rate) && candidate.rate > 0
+  return hasValidRate && typeof candidate.lastUpdateDate === "string"
+}
+
+const readCachedExchangeRate = (currencyCode: string): Promise<CurrencyCacheData | null> => {
+  const storage = getChromeStorageLocal()
+  if (!storage) {
+    return Promise.resolve(null)
+  }
+
+  const cacheKey = getExchangeRateCacheKey(currencyCode)
+  return new Promise((resolve) => {
+    try {
+      storage.get([cacheKey], (result: Record<string, unknown>) => {
+        const cachedValue = chrome.runtime?.lastError ? null : result?.[cacheKey]
+        resolve(isCurrencyCacheData(cachedValue) ? cachedValue : null)
+      })
+    } catch {
+      resolve(null)
+    }
+  })
 }
 
 const saveCachedExchangeRate = (currencyCode: string, cache: CurrencyCacheData) => {
+  const storage = getChromeStorageLocal()
+  if (!storage) {
+    return
+  }
+
   const cacheKey = getExchangeRateCacheKey(currencyCode)
   try {
-    localStorage.setItem(cacheKey, JSON.stringify(cache))
+    storage.set({ [cacheKey]: cache }, () => {
+      // Reading lastError marks it as handled. A failed write only means the next page load fetches again.
+      void chrome.runtime?.lastError
+    })
   } catch {
-    // Local storage might be unavailable (incognito mode, etc.), fail silently.
+    // Storage might be unavailable, fail silently.
+  }
+}
+
+// Earlier versions cached rates in Cardmarket's localStorage. Remove them so the page no longer sees them.
+const removeLegacyPageCache = () => {
+  try {
+    const legacyKeys: string[] = []
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i)
+      if (key?.startsWith(EXCHANGE_RATE_CACHE_KEY_PREFIX)) {
+        legacyKeys.push(key)
+      }
+    }
+    legacyKeys.forEach((key) => localStorage.removeItem(key))
+  } catch {
+    // Local storage might be unavailable, nothing to clean up.
   }
 }
 
@@ -178,7 +238,7 @@ const getEuroToLocalExchangeRate = async (currencyCode: string): Promise<number>
 
   const pendingPromise = (async () => {
     const currentDate = new Date().toISOString().slice(0, 10)
-    const cachedExchangeRate = readCachedExchangeRate(currencyCode)
+    const cachedExchangeRate = await readCachedExchangeRate(currencyCode)
 
     if (cachedExchangeRate && cachedExchangeRate.lastUpdateDate === currentDate) {
       return cachedExchangeRate.rate
@@ -403,6 +463,7 @@ const initialize = async () => {
     applyCurrencySettings(DEFAULT_CURRENCY_SETTINGS)
   }
 
+  removeLegacyPageCache()
   subscribeToCurrencySettingChanges()
   syncCartSupportBanner()
   initializeOriginalPriceTooltip()
