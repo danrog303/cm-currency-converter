@@ -103,9 +103,10 @@ Resources:
           HttpMethod: '*'
           ThrottlingRateLimit: 5
           ThrottlingBurstLimit: 10
+      # The extension sends plain GET requests without custom headers, so no
+      # Access-Control-Allow-Headers is needed. Any origin may read the public rates.
       Cors:
-        AllowMethods: "'*'"
-        AllowHeaders: "'*'"
+        AllowMethods: "'GET,OPTIONS'"
         AllowOrigin: "'*'"
 
 Outputs:
