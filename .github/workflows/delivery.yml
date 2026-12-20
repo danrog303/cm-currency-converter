@@ -40,6 +40,15 @@ jobs:
           name: chrome-extension
           path: plasmo-extension/build/chrome-mv3-prod.zip
           if-no-files-found: error
+      - run: pnpm build --target=firefox-mv3
+      - run: pnpm package --target=firefox-mv3
+      - name: Validate Firefox ZIP
+        run: python ../.github/scripts/firefox-store.py validate build/firefox-mv3-prod.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firefox-extension
+          path: plasmo-extension/build/firefox-mv3-prod.zip
+          if-no-files-found: error
 
   backend:
     runs-on: ubuntu-latest
@@ -129,3 +138,22 @@ jobs:
           CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
           CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
         run: python .github/scripts/chrome-store.py submit "$RUNNER_TEMP/chrome-mv3-prod.zip"
+
+  firefox-add-ons:
+    needs: deploy-aws
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: firefox-extension
+          path: ${{ runner.temp }}
+      - name: Archive extension source code for AMO reviewers
+        run: git archive --format=zip --prefix=plasmo-extension/ -o "$RUNNER_TEMP/firefox-source.zip" HEAD:plasmo-extension
+      - name: Submit newer version for review
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: python .github/scripts/firefox-store.py submit "$RUNNER_TEMP/firefox-mv3-prod.zip" "$RUNNER_TEMP/firefox-source.zip"
