@@ -1,6 +1,6 @@
 {
   "name": "cm-currency-converter-api",
-  "version": "1.0.10",
+  "version": "1.0.12",
   "description": "AWS Lambda API that fetches and caches exchange rates for Cardmarket Currency Converter.",
   "main": "app.js",
   "repository": {

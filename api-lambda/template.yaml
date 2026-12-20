@@ -30,6 +30,10 @@ Resources:
       CodeUri: get-exchange-rates/
       Handler: app.lambdaHandler
       Runtime: nodejs24.x
+      # Caps parallel invocations so a request flood cannot use up the
+      # account-wide concurrency shared with the other functions. Matches the
+      # stage burst limit below, so API Gateway throttles before Lambda does.
+      ReservedConcurrentExecutions: 10
       Policies:
         - AWSLambdaBasicExecutionRole
         - Statement:
@@ -76,6 +80,15 @@ Resources:
     Properties:
       Name: currency-conversion-api
       StageName: Prod
+      # Any value stops SAM from creating the extra "Stage" stage, which would
+      # serve the API without the throttling configured below.
+      OpenApiVersion: '3.0.1'
+      # Applies to every method on the Prod stage, for all callers combined.
+      MethodSettings:
+        - ResourcePath: /*
+          HttpMethod: '*'
+          ThrottlingRateLimit: 5
+          ThrottlingBurstLimit: 10
       Cors:
         AllowMethods: "'*'"
         AllowHeaders: "'*'"
