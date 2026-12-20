@@ -30,6 +30,8 @@
     "build:firefox": "plasmo build --target=firefox-mv3",
     "package": "plasmo package",
     "package:firefox": "plasmo package --target=firefox-mv3",
+    "build:opera": "plasmo build --target=opera-mv3",
+    "package:opera": "plasmo package --target=opera-mv3",
     "lint": "tsc --noEmit"
   },
   "dependencies": {

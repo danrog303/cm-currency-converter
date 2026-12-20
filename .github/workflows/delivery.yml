@@ -49,6 +49,15 @@ jobs:
           name: firefox-extension
           path: plasmo-extension/build/firefox-mv3-prod.zip
           if-no-files-found: error
+      - run: pnpm build --target=opera-mv3
+      - run: pnpm package --target=opera-mv3
+      - name: Validate Opera ZIP
+        run: python ../.github/scripts/chrome-store.py validate build/opera-mv3-prod.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: opera-extension
+          path: plasmo-extension/build/opera-mv3-prod.zip
+          if-no-files-found: error
 
   backend:
     runs-on: ubuntu-latest
