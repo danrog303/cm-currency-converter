@@ -16,6 +16,10 @@ body {
   margin: 0;
 }
 
+:root[data-android] body {
+  width: auto;
+}
+
 .popup {
   padding: 20px;
 }

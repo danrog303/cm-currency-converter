@@ -23,7 +23,7 @@ npm run build:firefox
 npm run package:firefox
 ```
 
-The Firefox add-on ID (`browser_specific_settings.gecko.id` in `package.json`) must stay the same across releases. Plasmo leaves `browser_specific_settings` out of the Chrome build.
+The Firefox add-on ID (`manifest.overrides.firefox.browser_specific_settings.gecko.id` in `package.json`) must stay the same across releases. Plasmo leaves `browser_specific_settings` out of the Chrome build.
 
 ## Choosing the target currency
 
