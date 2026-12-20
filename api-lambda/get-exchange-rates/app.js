@@ -9,6 +9,16 @@ const dynamoDBCacheTableName = process.env.DYNAMODB_CACHE_TABLE;
 const dynamoDB = new DynamoDBClient({ region: awsRegion });
 const ssm = new SSMClient({ region: awsRegion });
 
+/**
+ * Currency codes the browser extension can request (CURRENCY_PRESETS in
+ * plasmo-extension/src/types/currency.ts). Requests for any other code are rejected
+ * before the cache or the remote API is used, so made-up codes cannot use up the
+ * Exchange Rates API quota. Add a code here when a preset is added to the extension.
+ */
+const supportedCurrencies = new Set([
+    "PLN", "USD", "EUR", "GBP", "CHF", "CZK", "HUF", "SEK", "NOK", "DKK", "RON"
+]);
+
 let exchangeRatesApiKeyPromise = null;
 
 /**
@@ -81,6 +91,7 @@ const putExchangeRatesInCache = async (exchangeRatesToCache) => {
 
 /**
  * Downloads exchange rates from the Exchange Rates API.
+ * Returns null if the API responds with an error or an incomplete response.
  */
 const fetchExchangeRateFromRemoteApi = async (sourceCurrency) => {
     const exchangeRatesApiKey = await getExchangeRatesApiKey();
@@ -92,32 +103,50 @@ const fetchExchangeRateFromRemoteApi = async (sourceCurrency) => {
         // node-fetch puts the request URL, and with it the API key, in its error message.
         throw new Error(`Exchange Rates API request failed: ${error.code ?? error.type ?? error.name}`);
     }
-
     const exchangeRateData = await exchangeRateJson.json().catch(() => null);
-    if (!exchangeRateJson.ok || exchangeRateData?.result !== "success") {
+
+    const rates = exchangeRateData?.['conversion_rates'];
+    const lastUpdateTime = new Date(exchangeRateData?.['time_last_update_utc']);
+    if (!exchangeRateJson.ok || exchangeRateData?.['result'] !== "success" || typeof rates !== "object"
+        || rates === null || Number.isNaN(lastUpdateTime.getTime())) {
         const errorType = exchangeRateData?.["error-type"] ?? "unknown";
-        throw new Error(`Exchange Rates API request failed: HTTP ${exchangeRateJson.status}, error type: ${errorType}`);
+        console.error(`Exchange Rates API request failed: HTTP ${exchangeRateJson.status}, error type: ${errorType}`);
+        return null;
     }
 
-    const rates = exchangeRateData['conversion_rates'];
-    const lastUpdateDate = new Date(exchangeRateData['time_last_update_utc']).toISOString().slice(0, 10);
+    const lastUpdateDate = lastUpdateTime.toISOString().slice(0, 10);
     return {sourceCurrency, rates, lastUpdateDate};
 };
+
+/**
+ * Builds an error response with a JSON body.
+ */
+const errorResponse = (statusCode, message) => ({
+    statusCode,
+    body: JSON.stringify({ error: message }),
+    headers: {
+        "Access-Control-Allow-Origin": "*",
+    }
+});
 
 /**
  * Handles GET request to the API Gateway HTTP endpoint.
  */
 export const lambdaHandler = async (event) => {
-    let { sourceCurrencySymbol } = event.pathParameters;
-    sourceCurrencySymbol = sourceCurrencySymbol.toUpperCase();
+    const sourceCurrencySymbol = event.pathParameters?.sourceCurrencySymbol?.toUpperCase();
+    if (!supportedCurrencies.has(sourceCurrencySymbol)) {
+        return errorResponse(400, "Unsupported currency");
+    }
 
     let currencyExchangeRate = await fetchExchangeRatesFromCache(sourceCurrencySymbol);
     const cacheHit = currencyExchangeRate !== null;
-    // One short line per request. JSON.stringify escapes the user-supplied path parameter,
-    // and slice() caps its length, so it cannot inject or bloat log lines.
-    console.log(JSON.stringify({ currency: sourceCurrencySymbol.slice(0, 16), cacheHit }));
+    // One short line per request. The currency code was checked against the allowlist above.
+    console.log(JSON.stringify({ currency: sourceCurrencySymbol, cacheHit }));
     if (!cacheHit) {
         currencyExchangeRate = await fetchExchangeRateFromRemoteApi(sourceCurrencySymbol);
+        if (currencyExchangeRate === null) {
+            return errorResponse(502, "Exchange rates are temporarily unavailable");
+        }
         await putExchangeRatesInCache(currencyExchangeRate);
     }
 
