@@ -26,7 +26,7 @@ Use `npm run build` for a production build and `npm run package` to create the z
 2. Open `about:debugging#/runtime/this-firefox` and click **Load Temporary Add-on...**.
 3. Select the `manifest.json` file in the `build/firefox-mv3-dev` directory.
 
-Use `npm run build:firefox` for a production build and `npm run package:firefox` to create `build/firefox-mv3-prod.zip`, which can be uploaded to [addons.mozilla.org](https://addons.mozilla.org/developers/). The Firefox add-on ID is `cm-currency-converter@danrog303` (set in `browser_specific_settings` in `package.json`). Do not change it after the first AMO release. Because the code is bundled, AMO asks for the source code and build instructions with each upload: attach a zip of the `plasmo-extension` directory without `node_modules`, `build` and `.plasmo`, and point to this section.
+Use `npm run build:firefox` for a production build and `npm run package:firefox` to create `build/firefox-mv3-prod.zip`, which can be uploaded to [addons.mozilla.org](https://addons.mozilla.org/developers/). The Firefox add-on ID is `cm-currency-converter@danrog303` (set in `browser_specific_settings` in `package.json`). Do not change it after the first AMO release. Because the code is bundled, AMO asks for the source code and build instructions with each upload. For a manual upload, attach a zip of the `plasmo-extension` directory without `node_modules`, `build` and `.plasmo`, and point to this section. Later versions are submitted by the workflow (see Continuous delivery below), which attaches the source code itself.
 
 After loading the extension, click its toolbar icon to open the popup and choose your target currency. Refresh open Cardmarket tabs once you save the new setting.
 
@@ -42,9 +42,11 @@ The project consists of two parts:
 
 ## ⚒️ Continuous delivery
 
-The workflow also builds the Firefox package and uploads it as the `firefox-extension` artifact. Submitting it to addons.mozilla.org is manual.
+On every push to `main`, after the API is deployed, the workflow submits the extension to the Chrome Web Store and to addons.mozilla.org (AMO). The packages are also kept as the `chrome-extension` and `firefox-extension` artifacts.
 
-When a newer extension version is ready, the workflow cancels any older version still under review before uploading the new package. If the upload fails, the earlier review stays cancelled. An approved version awaiting manual publication blocks a newer submission.
+Chrome Web Store: when a newer extension version is ready, the workflow cancels any older version still under review before uploading the new package. If the upload fails, the earlier review stays cancelled. An approved version awaiting manual publication blocks a newer submission.
+
+AMO: the workflow uploads a version only when it is newer than every version already on AMO, so a push without a version bump is skipped. It attaches the source code of `plasmo-extension` (as `git archive` of the commit) and build instructions for the reviewers. An older version still awaiting review is not cancelled; AMO reviews them in turn. The first version of the add-on must be submitted manually, as AMO's API can only add versions to an existing listed add-on.
 
 Configure these repository variables before the first deployment.
 
@@ -55,6 +57,13 @@ Configure these repository variables before the first deployment.
 | `CWS_SERVICE_ACCOUNT` | Google Cloud service account email authorized in the Chrome Web Store Developer Dashboard |
 | `CWS_PUBLISHER_ID` | Chrome Web Store publisher ID |
 | `CWS_EXTENSION_ID` | Chrome Web Store ID of the existing extension |
+
+Configure these repository secrets for AMO. Generate them on the [AMO API credentials page](https://addons.mozilla.org/developers/addon/api/key/) with an account that is an author of the add-on.
+
+| Secret | Value |
+| --- | --- |
+| `AMO_JWT_ISSUER` | AMO API key (JWT issuer), e.g. `user:12345:67` |
+| `AMO_JWT_SECRET` | AMO API secret (JWT secret) |
 
 ### Exchange Rates API key
 
