@@ -2,16 +2,23 @@
   "name": "cm-currency-converter-extension",
   "displayName": "Cardmarket Currency Converter",
   "description": "Automatically converts Euro prices on Cardmarket to your preferred currency.",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "manifest": {
     "permissions": ["storage"],
-    "browser_specific_settings": {
-      "gecko": {
-        "id": "cm-currency-converter@danrog303",
-        "data_collection_permissions": {
-          "required": ["none"]
+    "overrides": {
+      "firefox": {
+        "browser_specific_settings": {
+          "gecko": {
+            "id": "cm-currency-converter@danrog303",
+            "data_collection_permissions": {
+              "required": ["none"]
+            }
+          },
+          "gecko_android": {
+            "strict_min_version": "142.0"
+          }
         }
       }
     }

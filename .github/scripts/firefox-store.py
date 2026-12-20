@@ -37,7 +37,9 @@ def version_key(version):
 
 def validate_package(package):
     package_json = json.loads(PACKAGE_JSON.read_text(encoding="utf-8"))
-    expected_gecko = package_json["manifest"]["browser_specific_settings"]["gecko"]
+    expected_settings = package_json["manifest"]["overrides"]["firefox"]["browser_specific_settings"]
+    expected_gecko = expected_settings["gecko"]
+    expected_gecko_android = expected_settings["gecko_android"]
 
     with ZipFile(package) as archive:
         damaged = archive.testzip()
@@ -53,9 +55,13 @@ def validate_package(package):
         if version != package_json["version"]:
             raise ValueError("Firefox manifest version differs from package.json")
 
-        gecko = manifest.get("browser_specific_settings", {}).get("gecko", {})
+        browser_settings = manifest.get("browser_specific_settings", {})
+        gecko = browser_settings.get("gecko", {})
         if gecko.get("id") != expected_gecko["id"]:
             raise ValueError("Firefox add-on ID differs from package.json")
+        # Without gecko_android, AMO lists the add-on for desktop Firefox only.
+        if browser_settings.get("gecko_android") != expected_gecko_android:
+            raise ValueError("Firefox for Android settings differ from package.json")
         if "data_collection_permissions" not in gecko:
             raise ValueError("Firefox data_collection_permissions are missing")
         if "storage" not in manifest.get("permissions", []):
