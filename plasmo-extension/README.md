@@ -21,7 +21,7 @@ npm run package
 
 ## Choosing the target currency
 
-Click the extension icon to open the popup and pick your preferred currency + display symbol. The selection is stored in `chrome.storage.sync`. Refresh open Cardmarket tabs after saving to apply the new setting.
+Click the extension icon to open the popup and pick your preferred currency. The selection is stored in `chrome.storage.sync`. Refresh open Cardmarket tabs after saving to apply the new setting.
 
 
 

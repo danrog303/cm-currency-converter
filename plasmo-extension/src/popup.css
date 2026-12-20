@@ -43,7 +43,6 @@ body {
 }
 
 .popup select,
-.popup input,
 .popup button {
   box-sizing: border-box;
   width: 100%;

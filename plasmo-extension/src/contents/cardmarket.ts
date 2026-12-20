@@ -1,5 +1,6 @@
 import { isShoppingCartSection } from "../utils/cart-page"
 import { syncCartSupportBanner } from "../utils/cart-support-banner"
+import { getCurrencyDisplayFormat, type CurrencyDisplayFormat } from "../types/currency"
 
 export const config = {
   matches: ["https://www.cardmarket.com/*"]
@@ -208,7 +209,14 @@ const convertEuroToLocalCurrency = async (
 }
 
 const formatLocalCurrency = (value: number, settings: CurrencySettings): string => {
-  return `${value.toFixed(2).replace(".", ",")} ${settings.symbol}`
+  const displayFormat = getCurrencyDisplayFormat(settings)
+  const formattedAmount = value.toFixed(2).replace(".", displayFormat.decimalSeparator)
+
+  if (displayFormat.symbolPosition === "before") {
+    return `${displayFormat.symbol}${formattedAmount}`
+  }
+
+  return `${formattedAmount} ${displayFormat.symbol}`
 }
 
 const formatConvertedPrice = (
@@ -223,10 +231,24 @@ const formatConvertedPrice = (
     : formattedLocalPrice
 }
 
-// Matches the text right after a Euro price that was already annotated,
-// e.g. the " (114,00 zł)" part of "28,50 € (114,00 zł)".
-const LOCAL_PRICE_ANNOTATION_REGEX = /^ \(\d+[,.]\d{2} [^\s()€]+\)/
-const LOCAL_PRICE_ANNOTATION_START_REGEX = /^ \(\d+[,.]\d{2} /
+// Match the text right after a Euro price that was already annotated, e.g. the
+// " (114,00 zł)" part of "28,50 € (114,00 zł)" or the " ($31.20)" part of "28,50 € ($31.20)".
+const SYMBOL_AFTER_ANNOTATION_REGEX = /^ \(\d+[,.]\d{2} [^\s()€]+\)/
+const SYMBOL_BEFORE_ANNOTATION_REGEX = /^ \([^\s()€\d]+\d+[,.]\d{2}\)/
+const ANNOTATION_AMOUNT_PATTERN = "\\d+[,.]\\d{2}"
+
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+// Built from the current display format, so it also covers symbols that contain whitespace.
+const buildCurrentAnnotationRegex = (displayFormat: CurrencyDisplayFormat): RegExp => {
+  const symbolPattern = escapeRegExp(displayFormat.symbol)
+  const annotationBody =
+    displayFormat.symbolPosition === "before"
+      ? `${symbolPattern}${ANNOTATION_AMOUNT_PATTERN}`
+      : `${ANNOTATION_AMOUNT_PATTERN} ${symbolPattern}`
+
+  return new RegExp(`^ \\(${annotationBody}\\)`)
+}
 
 const isAlreadyAnnotatedEuroPrice = (
   text: string,
@@ -235,16 +257,13 @@ const isAlreadyAnnotatedEuroPrice = (
   settings: CurrencySettings
 ): boolean => {
   const textAfterMatch = text.slice(matchIndex + matchLength)
-  const closingParenthesisIndex = textAfterMatch.indexOf(")")
-  const annotationCandidate =
-    closingParenthesisIndex === -1 ? "" : textAfterMatch.slice(0, closingParenthesisIndex + 1)
+  const currentAnnotationRegex = buildCurrentAnnotationRegex(getCurrencyDisplayFormat(settings))
 
-  // The explicit symbol check also covers custom symbols that contain whitespace.
-  const hasCurrentSymbolAnnotation =
-    LOCAL_PRICE_ANNOTATION_START_REGEX.test(annotationCandidate) &&
-    annotationCandidate.endsWith(` ${settings.symbol})`)
-
-  return hasCurrentSymbolAnnotation || LOCAL_PRICE_ANNOTATION_REGEX.test(textAfterMatch)
+  return (
+    currentAnnotationRegex.test(textAfterMatch) ||
+    SYMBOL_AFTER_ANNOTATION_REGEX.test(textAfterMatch) ||
+    SYMBOL_BEFORE_ANNOTATION_REGEX.test(textAfterMatch)
+  )
 }
 
 const replaceCurrencyStringsInElement = async (
