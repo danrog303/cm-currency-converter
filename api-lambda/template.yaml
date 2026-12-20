@@ -30,14 +30,28 @@ Resources:
       CodeUri: get-exchange-rates/
       Handler: app.lambdaHandler
       Runtime: nodejs24.x
+      # Caps parallel invocations so a request flood cannot use up the
+      # account-wide concurrency shared with the other functions. Matches the
+      # stage burst limit below, so API Gateway throttles before Lambda does.
+      ReservedConcurrentExecutions: 10
       Policies:
-        - AWSLambdaExecute
-        - DynamoDBCrudPolicy:
-            TableName: !Ref CurrencyConversionCache
-        - SSMParameterReadPolicy:
-            ParameterName: !Ref ExchangeRatesApiKeyParameterName
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            - Sid: ReadWriteExchangeRatesCache
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              # Built from the table name: !GetAtt ...Arn would need dynamodb:DescribeTable for the deploy role.
+              Resource: !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CurrencyConversionCache}"
+            - Sid: ReadExchangeRatesApiKey
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${ExchangeRatesApiKeyParameterName}"
       Architectures:
       - x86_64
+      LoggingConfig:
+        LogGroup: !Ref CurrencyConversionLambdaLogGroup
       Events:
         ConvertCurrenciesRequest:
           Type: Api
@@ -45,6 +59,17 @@ Resources:
             RestApiId: !Ref CurrencyConversionApi
             Path: /currency/{sourceCurrencySymbol}
             Method: get
+
+  # Lambda creates its default log group without retention, so the function logs
+  # to this stack-managed group instead. The old /aws/lambda/currency-conversion-lambda
+  # group is not managed by the stack and has to be cleaned up manually.
+  CurrencyConversionLambdaLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: /aws/lambda/currency-conversion-lambda-v2
+      RetentionInDays: 14
 
   CurrencyConversionCache:
     Type: AWS::DynamoDB::Table
@@ -69,6 +94,15 @@ Resources:
     Properties:
       Name: currency-conversion-api
       StageName: Prod
+      # Any value stops SAM from creating the extra "Stage" stage, which would
+      # serve the API without the throttling configured below.
+      OpenApiVersion: '3.0.1'
+      # Applies to every method on the Prod stage, for all callers combined.
+      MethodSettings:
+        - ResourcePath: /*
+          HttpMethod: '*'
+          ThrottlingRateLimit: 5
+          ThrottlingBurstLimit: 10
       Cors:
         AllowMethods: "'*'"
         AllowHeaders: "'*'"
@@ -82,5 +116,5 @@ Outputs:
     Description: ARN of CurrencyConversionLambda
     Value: !GetAtt CurrencyConversionLambda.Arn
   CurrencyConversionLambdaRoleArn:
-    Description: Implicit IAM Role created for Hello World function
+    Description: IAM Role created for CurrencyConversionLambda
     Value: !GetAtt CurrencyConversionLambdaRole.Arn
