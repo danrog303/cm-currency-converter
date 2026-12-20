@@ -8,7 +8,7 @@
 **cm-currency-converter** (in short ccc) is a browser extension that enables price conversion on https://cardmarket.com. By default, the website displays prices only in Euros, but with the use of the extension, it is possible to convert prices to any currency of your choice.
 
 ## 🖥️ How to use the extension?
-1. Install [Node.js 18+](https://nodejs.org/) and clone this repository.
+1. Install [Node.js 20+](https://nodejs.org/) and clone this repository.
 2. Enter the `plasmo-extension` directory and install dependencies:
    ```
    cd plasmo-extension
@@ -48,7 +48,7 @@ Configure these repository variables before the first deployment.
 
 ### Exchange Rates API key
 
-The Lambda reads its https://exchangerate-api.com key at runtime from the SSM Parameter Store SecureString parameter `/currency-conversion/exchange-rates-api-key` (encrypted with the AWS managed `aws/ssm` key, so it costs nothing). Create it once in `eu-central-1` before the first deployment, and use the same command with `--overwrite` to rotate the key:
+The Lambda reads its https://exchangerate-api.com key at runtime from the SSM Parameter Store SecureString parameter `/currency-conversion/exchange-rates-api-key` (encrypted with the AWS managed `aws/ssm` key). Create it once in `eu-central-1` before the first deployment, and use the same command with `--overwrite` to rotate the key:
 
 ```bash
 aws ssm put-parameter --region eu-central-1 --type SecureString --name /currency-conversion/exchange-rates-api-key --value '<your-api-key>'
@@ -56,5 +56,10 @@ aws ssm put-parameter --region eu-central-1 --type SecureString --name /currency
 
 A different parameter name can be passed with the `ExchangeRatesApiKeyParameterName` stack parameter (without the leading slash).
 
-## Screenshots
+## 🖼️ Screenshots
 ![img](https://github.com/deru303/lab6/assets/82843647/4adf8425-a548-462e-b2b9-ce11301a304e)
+
+## 📝 Contributions guidelines
+
+1. When creating a new PR, please remember to always apply the correct label(s).
+2. This project follows semantic versioning. Always bump `package.json` versions whenever the source code or any dependency changes.
