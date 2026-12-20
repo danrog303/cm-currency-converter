@@ -1,6 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
+  "labels": ["dependencies"],
   "packageRules": [
     {
       "description": "Bump the package version when updating its dependencies",
