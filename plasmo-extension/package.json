@@ -2,7 +2,7 @@
   "name": "cm-currency-converter-extension",
   "displayName": "Cardmarket Currency Converter",
   "description": "Automatically converts Euro prices on Cardmarket to your preferred currency.",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "manifest": {
