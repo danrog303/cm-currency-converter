@@ -31,11 +31,18 @@ Resources:
       Handler: app.lambdaHandler
       Runtime: nodejs24.x
       Policies:
-        - AWSLambdaExecute
-        - DynamoDBCrudPolicy:
-            TableName: !Ref CurrencyConversionCache
-        - SSMParameterReadPolicy:
-            ParameterName: !Ref ExchangeRatesApiKeyParameterName
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            - Sid: ReadWriteExchangeRatesCache
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt CurrencyConversionCache.Arn
+            - Sid: ReadExchangeRatesApiKey
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${ExchangeRatesApiKeyParameterName}"
       Architectures:
       - x86_64
       Events:
@@ -82,5 +89,5 @@ Outputs:
     Description: ARN of CurrencyConversionLambda
     Value: !GetAtt CurrencyConversionLambda.Arn
   CurrencyConversionLambdaRoleArn:
-    Description: Implicit IAM Role created for Hello World function
+    Description: IAM Role created for CurrencyConversionLambda
     Value: !GetAtt CurrencyConversionLambdaRole.Arn
