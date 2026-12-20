@@ -9,6 +9,16 @@ const dynamoDBCacheTableName = process.env.DYNAMODB_CACHE_TABLE;
 const dynamoDB = new DynamoDBClient({ region: awsRegion });
 const ssm = new SSMClient({ region: awsRegion });
 
+/**
+ * Currency codes the browser extension can request (CURRENCY_PRESETS in
+ * plasmo-extension/src/types/currency.ts). Requests for any other code are rejected
+ * before the cache or the remote API is used, so made-up codes cannot use up the
+ * Exchange Rates API quota. Add a code here when a preset is added to the extension.
+ */
+const supportedCurrencies = new Set([
+    "PLN", "USD", "EUR", "GBP", "CHF", "CZK", "HUF", "SEK", "NOK", "DKK", "RON"
+]);
+
 let exchangeRatesApiKeyPromise = null;
 
 /**
@@ -81,26 +91,46 @@ const putExchangeRatesInCache = async (exchangeRatesToCache) => {
 
 /**
  * Downloads exchange rates from the Exchange Rates API.
+ * Returns null if the API responds with an error or an incomplete response.
  */
 const fetchExchangeRateFromRemoteApi = async (sourceCurrency) => {
     const exchangeRatesApiKey = await getExchangeRatesApiKey();
     const exchangeRateEndpoint = `https://v6.exchangerate-api.com/v6/${exchangeRatesApiKey}/latest/${sourceCurrency}`;
     const exchangeRateJson = await fetch(exchangeRateEndpoint);
-    const exchangeRateData = await exchangeRateJson.json();
+    const exchangeRateData = await exchangeRateJson.json().catch(() => null);
 
-    const rates = exchangeRateData['conversion_rates'];
-    const lastUpdateDate = new Date(exchangeRateData['time_last_update_utc']).toISOString().slice(0, 10);
+    const rates = exchangeRateData?.['conversion_rates'];
+    const lastUpdateTime = new Date(exchangeRateData?.['time_last_update_utc']);
+    if (exchangeRateData?.['result'] !== "success" || typeof rates !== "object" || rates === null
+        || Number.isNaN(lastUpdateTime.getTime())) {
+        return null;
+    }
+
+    const lastUpdateDate = lastUpdateTime.toISOString().slice(0, 10);
     return {sourceCurrency, rates, lastUpdateDate};
 };
+
+/**
+ * Builds an error response with a JSON body.
+ */
+const errorResponse = (statusCode, message) => ({
+    statusCode,
+    body: JSON.stringify({ error: message }),
+    headers: {
+        "Access-Control-Allow-Origin": "*",
+    }
+});
 
 /**
  * Handles GET request to the API Gateway HTTP endpoint.
  */
 export const lambdaHandler = async (event) => {
     console.log("Currency exchange rate request received:", JSON.stringify(event));
-    let { sourceCurrencySymbol } = event.pathParameters;
-    sourceCurrencySymbol = sourceCurrencySymbol.toUpperCase();
-    
+    const sourceCurrencySymbol = event.pathParameters?.sourceCurrencySymbol?.toUpperCase();
+    if (!supportedCurrencies.has(sourceCurrencySymbol)) {
+        return errorResponse(400, "Unsupported currency");
+    }
+
     console.log("Fetching exchange rate from cache");
     let cacheHit = true;
     let currencyExchangeRate = await fetchExchangeRatesFromCache(sourceCurrencySymbol);
@@ -108,6 +138,9 @@ export const lambdaHandler = async (event) => {
         console.log("Cache miss, fetching exchange rate from remote API");
         cacheHit = false;
         currencyExchangeRate = await fetchExchangeRateFromRemoteApi(sourceCurrencySymbol);
+        if (currencyExchangeRate === null) {
+            return errorResponse(502, "Exchange rates are temporarily unavailable");
+        }
         await putExchangeRatesInCache(currencyExchangeRate);
     }
 
