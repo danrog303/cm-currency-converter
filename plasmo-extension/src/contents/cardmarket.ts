@@ -1,3 +1,4 @@
+import { isShoppingCartSection } from "../utils/cart-page"
 import { syncCartSupportBanner } from "../utils/cart-support-banner"
 
 export const config = {
@@ -210,27 +211,74 @@ const formatLocalCurrency = (value: number, settings: CurrencySettings): string 
   return `${value.toFixed(2).replace(".", ",")} ${settings.symbol}`
 }
 
+const formatConvertedPrice = (
+  localPrice: number,
+  originalEuroString: string,
+  settings: CurrencySettings,
+  showOriginalPrice: boolean
+): string => {
+  const formattedLocalPrice = formatLocalCurrency(localPrice, settings)
+  return showOriginalPrice
+    ? `${formattedLocalPrice} (${originalEuroString})`
+    : formattedLocalPrice
+}
+
+// Matches the text right before an original Euro price that was already annotated,
+// e.g. the "123,45 zł (" part of "123,45 zł (28,50 €)".
+const ANNOTATED_PRICE_PREFIX_REGEX = /\d[,.]\d{2} [^\s()€]+ \($/
+
+const isAlreadyAnnotatedEuroPrice = (
+  text: string,
+  matchIndex: number,
+  matchLength: number,
+  settings: CurrencySettings
+): boolean => {
+  const textBeforeMatch = text.slice(0, matchIndex)
+  const textAfterMatch = text.slice(matchIndex + matchLength)
+  const isClosedByParenthesis = textAfterMatch.startsWith(")")
+  const isOpenedByLocalPrice =
+    textBeforeMatch.endsWith(`${settings.symbol} (`) ||
+    ANNOTATED_PRICE_PREFIX_REGEX.test(textBeforeMatch)
+
+  return isClosedByParenthesis && isOpenedByLocalPrice
+}
+
 const replaceCurrencyStringsInElement = async (
   domElement: HTMLElement,
   settings: CurrencySettings
 ) => {
   const originalText = domElement.innerText
-  const matches = [...originalText.matchAll(PRICE_REGEX)]
+  const allMatches = [...originalText.matchAll(PRICE_REGEX)]
+  const matchesToConvert = allMatches.filter(
+    (match) => !isAlreadyAnnotatedEuroPrice(originalText, match.index, match[0].length, settings)
+  )
 
-  if (matches.length === 0) {
+  if (matchesToConvert.length === 0) {
     return
   }
 
+  const isCartPage = isShoppingCartSection(window.location.pathname)
+  const showOriginalPrice = isCartPage && settings.code !== "EUR"
+
+  // Replace from the last match to the first, so earlier match indexes stay valid.
+  const matchesFromEnd = [...matchesToConvert].reverse()
   let updatedText = originalText
-  for (const match of matches) {
+  for (const match of matchesFromEnd) {
     const priceInEuroString = match[0]
     const priceInEuro = parseFloat(
       priceInEuroString.replace(/[€\s]/g, "").replace(",", ".")
     )
 
     const localCurrencyPrice = await convertEuroToLocalCurrency(priceInEuro, settings)
-    const formattedPrice = formatLocalCurrency(localCurrencyPrice, settings)
-    updatedText = updatedText.replaceAll(priceInEuroString, formattedPrice)
+    const formattedPrice = formatConvertedPrice(
+      localCurrencyPrice,
+      priceInEuroString,
+      settings,
+      showOriginalPrice
+    )
+    const textBeforeMatch = updatedText.slice(0, match.index)
+    const textAfterMatch = updatedText.slice(match.index + priceInEuroString.length)
+    updatedText = `${textBeforeMatch}${formattedPrice}${textAfterMatch}`
   }
 
   observer?.disconnect()
