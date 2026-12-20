@@ -78,7 +78,7 @@ function IndexPopup() {
           </select>
         </label>
         <p className="hint">
-          Changing currency may require refreshing open Cardmarket tabs.
+          You may need to refresh open Cardmarket tabs.
         </p>
         <button type="submit" disabled={isLoading}>
           Save
