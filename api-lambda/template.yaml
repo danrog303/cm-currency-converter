@@ -86,8 +86,6 @@ Resources:
         - AttributeName: lastUpdateDate
           KeyType: RANGE
       BillingMode: PAY_PER_REQUEST
-      StreamSpecification:
-        StreamViewType: NEW_IMAGE
 
   CurrencyConversionApi:
     Type: AWS::Serverless::Api
