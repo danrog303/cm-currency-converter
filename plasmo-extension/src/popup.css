@@ -1,17 +1,18 @@
 :root {
   color-scheme: dark;
-  --background: #111828;
-  --surface: #243654;
-  --border: #627793;
+  --background: #0f1625;
+  --surface: #18243a;
+  --surface-raised: #1f2e49;
+  --border: #33476a;
+  --control-border: #627793;
   --text: #f5f7ff;
-  --muted: #c4d2e8;
+  --muted: #a9b8d0;
   --accent: #baff5c;
   --accent-hover: #d0ff93;
-  --accent-active: #a9e94f;
-  --accent-border: transparent;
   --accent-text: #baff5c;
   --on-accent: #17260e;
   --error: #ffabab;
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 25%);
   background: var(--background);
   color: var(--text);
   font: 14px/1.4 system-ui, sans-serif;
@@ -20,21 +21,22 @@
 @media (prefers-color-scheme: light) {
   :root {
     color-scheme: light;
-    --background: #ffffff;
+    --background: #f2f5fa;
     --surface: #ffffff;
-    --border: #7a889e;
+    --surface-raised: #ffffff;
+    --border: #dbe2ec;
+    --control-border: #7a889e;
     --text: #111828;
     --muted: #4a5871;
     --accent-hover: #a9e94f;
-    --accent-active: #98d93f;
-    --accent-border: #6fae1f;
     --accent-text: #2f6a00;
     --error: #b42318;
+    --shadow: 0 1px 2px rgb(17 24 40 / 6%), 0 6px 18px rgb(17 24 40 / 7%);
   }
 }
 
 body {
-  width: 375px;
+  width: 340px;
   margin: 0;
 }
 
@@ -43,65 +45,100 @@ body {
 }
 
 .popup {
-  padding: 20px;
-}
-
-.popup h1 {
-  margin: 0 0 18px;
-  font-size: 22px;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-}
-
-.popup form,
-.popup label {
   display: grid;
+  gap: 14px;
+  padding: 16px;
 }
 
-.popup form {
-  gap: 12px;
+.popup-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.popup label {
-  gap: 5px;
-  font-size: 13px;
+.brand-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--accent);
+}
+
+.brand-mark span {
+  width: 22px;
+  height: 22px;
+  background: var(--on-accent);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.popup-header h1 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.popup-header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.card {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.field-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.field-heading label {
+  font-size: 12px;
   font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
-.popup select,
-.popup button {
+.save-state {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.save-state[data-state="error"] {
+  color: var(--error);
+}
+
+.popup select {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: 38px;
-  padding: 7px 10px;
-  border: 1px solid var(--border);
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--control-border);
   border-radius: 8px;
-  background: var(--surface);
+  background: var(--surface-raised);
   color: var(--text);
   font: inherit;
-  font-weight: 400;
-}
-
-.popup button {
-  border-color: var(--accent-border);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 700;
   cursor: pointer;
 }
 
-.popup button:hover:enabled {
-  background: var(--accent-hover);
-}
-
-.popup button:active:enabled {
-  background: var(--accent-active);
-}
-
-.popup button:disabled {
-  cursor: progress;
-  opacity: 0.65;
+.popup select:hover {
+  border-color: var(--accent-text);
 }
 
 .popup :focus-visible {
@@ -109,27 +146,30 @@ body {
   outline-offset: 2px;
 }
 
-.popup .hint,
-.popup .status {
+.rate {
   margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rate[data-state="loading"],
+.rate[data-state="unavailable"] {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
+  font-weight: 400;
 }
 
-.popup .status:empty {
-  margin-top: -12px;
-}
-
-.popup .status[data-tone="success"] {
-  color: var(--accent-text);
-  margin-bottom: 6px;
-}
-
-.popup .status[data-tone="error"] {
-  color: var(--error);
+.hint {
+  margin: 0;
+  padding: 0 2px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .popup-footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
   font-size: 12px;
   text-align: center;
 }

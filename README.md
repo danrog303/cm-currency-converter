@@ -28,7 +28,7 @@ Use `npm run build` for a production build and `npm run package` to create the z
 
 Use `npm run build:firefox` for a production build and `npm run package:firefox` to create `build/firefox-mv3-prod.zip`, which can be uploaded to [addons.mozilla.org](https://addons.mozilla.org/developers/). The Firefox add-on ID is `cm-currency-converter@danrog303` (set in `manifest.overrides.firefox.browser_specific_settings` in `package.json`). Do not change it after the first AMO release. Because the code is bundled, AMO asks for the source code and build instructions with each upload. For a manual upload, attach a zip of the `plasmo-extension` directory without `node_modules`, `build` and `.plasmo`, and point to this section. Later versions are submitted by the workflow (see Continuous delivery below), which attaches the source code itself.
 
-After loading the extension, click its toolbar icon to open the popup and choose your target currency. Refresh open Cardmarket tabs once you save the new setting.
+After loading the extension, click its toolbar icon to open the popup and choose your target currency. Refresh open Cardmarket tabs once you pick a new currency.
 
 The extension boots with EUR → PLN but you can change the target currency at any moment via the popup (the choice is stored in `chrome.storage.sync`).
 
