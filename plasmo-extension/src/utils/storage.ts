@@ -15,7 +15,6 @@ const getChromeStorageSync = () => {
 export const readCurrencySettings = (): Promise<CurrencySettings> =>
   new Promise((resolve) => {
     const storage = getChromeStorageSync()
-    const fallbackStorage = window.localStorage
 
     const handleResult = (value: unknown) => {
       if (isCurrencySettings(value)) {
@@ -30,15 +29,29 @@ export const readCurrencySettings = (): Promise<CurrencySettings> =>
         handleResult(result?.[STORAGE_KEY])
       })
     } else {
-      const raw = fallbackStorage.getItem(STORAGE_KEY)
+      const raw = window.localStorage.getItem(STORAGE_KEY)
       handleResult(raw ? JSON.parse(raw) : null)
+    }
+  })
+
+// Tells apart a currency the user or the install step saved from the built-in default.
+export const hasStoredCurrencySettings = (): Promise<boolean> =>
+  new Promise((resolve) => {
+    const storage = getChromeStorageSync()
+
+    if (storage) {
+      storage.get([STORAGE_KEY], (result: Record<string, unknown>) => {
+        resolve(isCurrencySettings(result?.[STORAGE_KEY]))
+      })
+    } else {
+      const raw = window.localStorage.getItem(STORAGE_KEY)
+      resolve(raw !== null)
     }
   })
 
 export const writeCurrencySettings = (settings: CurrencySettings): Promise<void> =>
   new Promise((resolve, reject) => {
     const storage = getChromeStorageSync()
-    const fallbackStorage = window.localStorage
     const payload = normalizeCurrencySettings(settings)
 
     if (storage) {
@@ -51,7 +64,7 @@ export const writeCurrencySettings = (settings: CurrencySettings): Promise<void>
         }
       })
     } else {
-      fallbackStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
       resolve()
     }
   })

@@ -30,7 +30,7 @@ Use `npm run build:firefox` for a production build and `npm run package:firefox`
 
 After loading the extension, click its toolbar icon to open the popup and choose your target currency. Refresh open Cardmarket tabs once you pick a new currency.
 
-The extension boots with EUR → PLN but you can change the target currency at any moment via the popup (the choice is stored in `chrome.storage.sync`).
+On install, the extension guesses the target currency from the browser time zone and languages (EUR when it cannot tell), but you can change the target currency at any moment via the popup (the choice is stored in `chrome.storage.sync`).
 
 ## 🏗 Project structure
 The project consists of two parts:

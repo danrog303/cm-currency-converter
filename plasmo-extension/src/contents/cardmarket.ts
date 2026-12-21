@@ -1,6 +1,15 @@
 import { isShoppingCartSection } from "../utils/cart-page"
 import { syncCartSupportBanner } from "../utils/cart-support-banner"
-import { formatLocalCurrency, getCurrencyDisplayFormat, type CurrencyDisplayFormat } from "../types/currency"
+import {
+  DEFAULT_CURRENCY,
+  STORAGE_KEY,
+  formatLocalCurrency,
+  getCurrencyDisplayFormat,
+  isCurrencySettings,
+  normalizeCurrencySettings,
+  type CurrencyDisplayFormat,
+  type CurrencySettings
+} from "../types/currency"
 import { EXCHANGE_RATE_CACHE_KEY_PREFIX, getEuroToLocalExchangeRate } from "../utils/exchange-rate"
 import {
   createConvertedPriceElement,
@@ -12,35 +21,10 @@ export const config = {
   matches: ["https://www.cardmarket.com/*"]
 }
 
-type CurrencySettings = {
-  code: string
-  symbol: string
-}
-
-const DEFAULT_CURRENCY_SETTINGS: CurrencySettings = {
-  code: "PLN",
-  symbol: "zł"
-}
-
-const CURRENCY_SETTINGS_STORAGE_KEY = "ccc-currency-settings"
 const PRICE_REGEX = /\d+[,.]\d{2} €/g
 const OBSERVER_OPTIONS: MutationObserverInit = { childList: true, subtree: true }
 
-let activeCurrencySettings: CurrencySettings = DEFAULT_CURRENCY_SETTINGS
-
-const isCurrencySettings = (payload: unknown): payload is CurrencySettings => {
-  if (typeof payload !== "object" || payload === null) {
-    return false
-  }
-
-  const candidate = payload as Record<string, unknown>
-  return typeof candidate.code === "string" && typeof candidate.symbol === "string"
-}
-
-const normalizeCurrencySettings = (settings: CurrencySettings): CurrencySettings => ({
-  code: settings.code.trim().toUpperCase() || DEFAULT_CURRENCY_SETTINGS.code,
-  symbol: settings.symbol.trim() || DEFAULT_CURRENCY_SETTINGS.symbol
-})
+let activeCurrencySettings: CurrencySettings = DEFAULT_CURRENCY
 
 const applyCurrencySettings = (settings: CurrencySettings) => {
   activeCurrencySettings = normalizeCurrencySettings(settings)
@@ -61,16 +45,16 @@ const getChromeStorageSync = () => {
 const readCurrencySettings = async (): Promise<CurrencySettings> => {
   const storage = getChromeStorageSync()
   if (!storage) {
-    return DEFAULT_CURRENCY_SETTINGS
+    return DEFAULT_CURRENCY
   }
 
   return new Promise((resolve) => {
-    storage.get([CURRENCY_SETTINGS_STORAGE_KEY], (result: Record<string, unknown>) => {
-      const storedValue = result?.[CURRENCY_SETTINGS_STORAGE_KEY]
+    storage.get([STORAGE_KEY], (result: Record<string, unknown>) => {
+      const storedValue = result?.[STORAGE_KEY]
       resolve(
         isCurrencySettings(storedValue)
           ? normalizeCurrencySettings(storedValue)
-          : DEFAULT_CURRENCY_SETTINGS
+          : DEFAULT_CURRENCY
       )
     })
   })
@@ -95,7 +79,7 @@ const subscribeToCurrencySettingChanges = () => {
           return
         }
 
-        const delta = changes[CURRENCY_SETTINGS_STORAGE_KEY]
+        const delta = changes[STORAGE_KEY]
         if (!delta || !isCurrencySettings(delta.newValue)) {
           return
         }
@@ -309,7 +293,7 @@ const initialize = async () => {
   try {
     await readCurrencySettings().then(applyCurrencySettings)
   } catch {
-    applyCurrencySettings(DEFAULT_CURRENCY_SETTINGS)
+    applyCurrencySettings(DEFAULT_CURRENCY)
   }
 
   removeLegacyPageCache()

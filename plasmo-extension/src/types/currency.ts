@@ -105,6 +105,14 @@ export const CURRENCY_PRESETS: CurrencyPreset[] = [
   }
 ]
 
+export const buildCurrencySettings = (currencyCode: string): CurrencySettings => {
+  const selectedPreset = CURRENCY_PRESETS.find((entry) => entry.code === currencyCode)
+  return {
+    code: currencyCode,
+    symbol: selectedPreset?.symbol ?? currencyCode
+  }
+}
+
 export const isCurrencySettings = (payload: unknown): payload is CurrencySettings => {
   if (typeof payload !== "object" || payload === null) {
     return false
