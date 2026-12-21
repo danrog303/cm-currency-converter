@@ -3,6 +3,7 @@ import iconUrl from "data-base64:../assets/icon.png"
 import {
   CURRENCY_PRESETS,
   DEFAULT_CURRENCY,
+  buildCurrencySettings,
   formatLocalCurrency,
   type CurrencySettings
 } from "./types/currency"
@@ -48,14 +49,6 @@ type RatePreview =
   | { state: "loading" }
   | { state: "ready"; text: string }
   | { state: "unavailable" }
-
-const buildCurrencySettings = (currencyCode: string): CurrencySettings => {
-  const selectedPreset = CURRENCY_PRESETS.find((entry) => entry.code === currencyCode)
-  return {
-    code: currencyCode,
-    symbol: selectedPreset?.symbol ?? currencyCode
-  }
-}
 
 const describeRate = (settings: CurrencySettings, rate: number): string => {
   if (settings.code === "EUR") {
