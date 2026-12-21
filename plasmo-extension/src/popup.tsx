@@ -23,6 +23,25 @@ const brandIconStyle: CSSProperties = {
   maskImage: `url(${iconUrl})`
 }
 
+const savedIndicator = (
+  <>
+    <svg
+      aria-hidden="true"
+      width="12"
+      height="12"
+      viewBox="0 0 12 12"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2.5 6.5 5 9l4.5-6" />
+    </svg>
+    Saved
+  </>
+)
+
 type SaveState = "idle" | "saved" | "error"
 
 type RatePreview =
@@ -154,7 +173,7 @@ function IndexPopup() {
         <div className="field-heading">
           <label htmlFor="currency">Show prices in</label>
           <span className="save-state" data-state={saveState} role="status">
-            {saveState === "saved" && "Saved"}
+            {saveState === "saved" && savedIndicator}
             {saveState === "error" && "Couldn't save. Try again."}
           </span>
         </div>

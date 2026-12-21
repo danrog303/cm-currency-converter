@@ -114,6 +114,9 @@ body {
 }
 
 .save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: var(--accent-text);
   font-size: 12px;
 }
