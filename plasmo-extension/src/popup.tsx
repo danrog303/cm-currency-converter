@@ -1,5 +1,5 @@
 import { useState, useEffect, type ChangeEvent, type CSSProperties } from "react"
-import iconUrl from "data-base64:../assets/icon.png"
+import iconUrl from "data-base64:../assets/icon-silhouette.png"
 import {
   CURRENCY_PRESETS,
   DEFAULT_CURRENCY,
@@ -19,7 +19,7 @@ document.documentElement.toggleAttribute("data-android", isAndroid)
 
 const SAVED_BADGE_DURATION_MS = 1800
 
-// The icon is a black silhouette, so it is drawn as a mask to follow the theme colors.
+// The toolbar icon has a white outline for dark toolbars, so the popup masks the plain black silhouette instead to follow the theme colors.
 const brandIconStyle: CSSProperties = {
   maskImage: `url(${iconUrl})`
 }
