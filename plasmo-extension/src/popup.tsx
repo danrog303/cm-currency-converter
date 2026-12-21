@@ -36,7 +36,7 @@ const savedIndicator = (
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path d="M2.5 6.5 5 9l4.5-6" />
+      <path d="M2.5 5.5 5 8l4.5-6" />
     </svg>
     Saved
   </>
