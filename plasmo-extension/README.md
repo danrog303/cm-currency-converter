@@ -27,7 +27,7 @@ The Firefox add-on ID (`manifest.overrides.firefox.browser_specific_settings.gec
 
 ## Choosing the target currency
 
-Click the extension icon to open the popup and pick your preferred currency. The selection is stored in `chrome.storage.sync`. Refresh open Cardmarket tabs after saving to apply the new setting.
+Click the extension icon to open the popup and pick your preferred currency. The selection is stored in `chrome.storage.sync`. Refresh open Cardmarket tabs after changing it to apply the new setting.
 
 
 

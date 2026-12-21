@@ -137,3 +137,14 @@ export const getCurrencyDisplayFormat = (settings: CurrencySettings): CurrencyDi
     decimalSeparator: ","
   }
 }
+
+export const formatLocalCurrency = (value: number, settings: CurrencySettings): string => {
+  const displayFormat = getCurrencyDisplayFormat(settings)
+  const formattedAmount = value.toFixed(2).replace(".", displayFormat.decimalSeparator)
+
+  if (displayFormat.symbolPosition === "before") {
+    return `${displayFormat.symbol}${formattedAmount}`
+  }
+
+  return `${formattedAmount} ${displayFormat.symbol}`
+}

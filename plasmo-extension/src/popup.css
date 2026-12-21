@@ -1,41 +1,59 @@
+/* Archivo (SIL Open Font License 1.1, see fonts/ARCHIVO-OFL.txt), Latin and Latin Extended subsets only. */
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./fonts/archivo-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./fonts/archivo-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * Neutrals are tinted toward the lime accent hue so the dark theme reads as warm graphite
+ * rather than default navy. The accent marks state only: focus, "Saved" and hovered links.
+ */
 :root {
   color-scheme: dark;
-  --background: #111828;
-  --surface: #243654;
-  --border: #627793;
-  --text: #f5f7ff;
-  --muted: #c4d2e8;
-  --accent: #baff5c;
-  --accent-hover: #d0ff93;
-  --accent-active: #a9e94f;
-  --accent-border: transparent;
-  --accent-text: #baff5c;
-  --on-accent: #17260e;
-  --error: #ffabab;
+  --background: oklch(0.19 0.008 125);
+  --control: oklch(0.245 0.01 125);
+  --control-border: oklch(0.46 0.012 125);
+  --text: oklch(0.95 0.008 125);
+  --muted: oklch(0.76 0.012 125);
+  --accent-text: oklch(0.86 0.15 128);
+  --error: oklch(0.78 0.11 25);
   background: var(--background);
   color: var(--text);
-  font: 14px/1.4 system-ui, sans-serif;
 }
 
 @media (prefers-color-scheme: light) {
   :root {
     color-scheme: light;
-    --background: #ffffff;
-    --surface: #ffffff;
-    --border: #7a889e;
-    --text: #111828;
-    --muted: #4a5871;
-    --accent-hover: #a9e94f;
-    --accent-active: #98d93f;
-    --accent-border: #6fae1f;
-    --accent-text: #2f6a00;
-    --error: #b42318;
+    --background: oklch(0.985 0.004 125);
+    --control: oklch(0.995 0.003 125);
+    --control-border: oklch(0.6 0.015 125);
+    --text: oklch(0.22 0.01 125);
+    --muted: oklch(0.45 0.015 125);
+    --accent-text: oklch(0.47 0.13 135);
+    --error: oklch(0.5 0.17 27);
   }
 }
 
+/* Set on body: Chromium gives extension pages their own body font and size, which would override :root. */
 body {
-  width: 375px;
+  width: 340px;
   margin: 0;
+  font: 14px/1.45 "Archivo", system-ui, sans-serif;
 }
 
 :root[data-android] body {
@@ -43,65 +61,86 @@ body {
 }
 
 .popup {
-  padding: 20px;
-}
-
-.popup h1 {
-  margin: 0 0 18px;
-  font-size: 22px;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-}
-
-.popup form,
-.popup label {
   display: grid;
+  gap: 20px;
+  padding: 16px 16px 12px;
 }
 
-.popup form {
-  gap: 12px;
+.popup-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.popup label {
-  gap: 5px;
-  font-size: 13px;
+.brand-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  background: var(--text);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.popup-header h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.popup-header p {
+  margin: 1px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+/* A fixed height keeps the select still while "Saved" appears and disappears. */
+.field-heading {
+  display: flex;
+  align-items: center;
+  height: 20px;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.field-heading label {
   font-weight: 600;
 }
 
-.popup select,
-.popup button {
+.save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-text);
+  font-size: 12px;
+}
+
+.save-state[data-state="error"] {
+  color: var(--error);
+}
+
+.popup select {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: 38px;
-  padding: 7px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  background: var(--control);
   color: var(--text);
   font: inherit;
-  font-weight: 400;
-}
-
-.popup button {
-  border-color: var(--accent-border);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 700;
   cursor: pointer;
 }
 
-.popup button:hover:enabled {
-  background: var(--accent-hover);
-}
-
-.popup button:active:enabled {
-  background: var(--accent-active);
-}
-
-.popup button:disabled {
-  cursor: progress;
-  opacity: 0.65;
+.popup select:hover {
+  border-color: var(--muted);
 }
 
 .popup :focus-visible {
@@ -109,24 +148,20 @@ body {
   outline-offset: 2px;
 }
 
-.popup .hint,
-.popup .status {
+.rate {
+  margin: 4px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.rate[data-state="loading"],
+.rate[data-state="unavailable"] {
+  color: var(--muted);
+}
+
+.hint {
   margin: 0;
   color: var(--muted);
-  font-size: 11px;
-}
-
-.popup .status:empty {
-  margin-top: -12px;
-}
-
-.popup .status[data-tone="success"] {
-  color: var(--accent-text);
-  margin-bottom: 6px;
-}
-
-.popup .status[data-tone="error"] {
-  color: var(--error);
+  font-size: 12px;
 }
 
 .popup-footer {
@@ -137,7 +172,7 @@ body {
 .popup-footer a {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   color: var(--muted);
   text-underline-offset: 3px;
 }
