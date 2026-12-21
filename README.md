@@ -5,80 +5,84 @@
 > Browser extension for converting item prices on Cardmarket.com
 
 ## ℹ️ What is this project?
-**cm-currency-converter** (in short ccc) is a browser extension that enables price conversion on https://cardmarket.com. By default, the website displays prices only in Euros, but with the use of the extension, it is possible to convert prices to any currency of your choice.
+**cm-currency-converter** (in short ccc) is a browser extension that enables price conversion on https://cardmarket.com. By default, the website displays prices only in Euros, but with the use of the extension, it is possible to convert prices to the currency of your choice.
 
-## 🖥️ How to use the extension?
-1. Install [Node.js 20+](https://nodejs.org/) and clone this repository.
+## 💽 Download
+
+- Chrome: [download from Chrome Web Store](https://chromewebstore.google.com/detail/cardmarket-currency-conve/canfideoigpoaajnmkamhnicogbealop)
+- Firefox: *TBD*
+- Microsoft Edge: [download from Edge Addons](https://microsoftedge.microsoft.com/addons/detail/cardmarket-currency-conve/liaoiaghbcnbpociogkphdeecgleieii)
+- Opera: *TBD*
+
+## ✨ Features
+- Converts Euro prices on Cardmarket to your currency automatically, including content loaded after the page opens.
+- Shows the original Euro price in a tooltip when you hover over or tap a converted price.
+- Keeps the Euro price next to the converted one in the shopping cart.
+- Guesses your currency on install from the browser time zone and languages (currency can also be adjusted in the extension popup).
+- Needs only the `storage` permission and sends nothing but the currency code.
+- Works in Chrome, Firefox (including Firefox for Android), Opera and Edge.
+
+## 🖥️ How to build the extension?
+
+### Development build
+
+1. Install [Node.js 22+](https://nodejs.org/) and [pnpm 10+](https://pnpm.io/installation).
+2. Clone this repository.
 2. Enter the `plasmo-extension` directory and install dependencies:
    ```
    cd plasmo-extension
-   npm install
-   npm run dev
+   pnpm install
+   pnpm dev
    ```
 3. Open `chrome://extensions`, enable **Developer Mode** and click **Load unpacked**.
 4. Select the `build/chrome-mv3-dev` directory that was generated in step 2.
 
-Use `npm run build` for a production build and `npm run package` to create the zip file that can be uploaded to the Chrome Web Store.
+### Official build
 
-### Firefox
-
-1. Run `npm run dev:firefox` in the `plasmo-extension` directory.
-2. Open `about:debugging#/runtime/this-firefox` and click **Load Temporary Add-on...**.
-3. Select the `manifest.json` file in the `build/firefox-mv3-dev` directory.
-
-Use `npm run build:firefox` for a production build and `npm run package:firefox` to create `build/firefox-mv3-prod.zip`, which can be uploaded to [addons.mozilla.org](https://addons.mozilla.org/developers/). The Firefox add-on ID is `cm-currency-converter@danrog303` (set in `manifest.overrides.firefox.browser_specific_settings` in `package.json`). Do not change it after the first AMO release. Because the code is bundled, AMO asks for the source code and build instructions with each upload. For a manual upload, attach a zip of the `plasmo-extension` directory without `node_modules`, `build` and `.plasmo`, and point to this section. Later versions are submitted by the workflow (see Continuous delivery below), which attaches the source code itself.
-
-After loading the extension, click its toolbar icon to open the popup and choose your target currency. Refresh open Cardmarket tabs once you pick a new currency.
-
-On install, the extension guesses the target currency from the browser time zone and languages (EUR when it cannot tell), but you can change the target currency at any moment via the popup (the choice is stored in `chrome.storage.sync`).
+| Browser | Build                | Package                |
+| ------- | -------------------- | ---------------------- |
+| Chrome  | `pnpm build`         | `pnpm package`         |
+| Firefox | `pnpm build:firefox` | `pnpm package:firefox` |
+| Opera   | `pnpm build:opera`   | `pnpm package:opera`   |
+| Edge    | `pnpm build:edge`    | `pnpm package:edge`    |
 
 ## 🏗 Project structure
 The project consists of two parts:
 1. **plasmo-extension**:  
-   - Manifest V3 extension for Chrome and Firefox built with Plasmo. It injects a content script on Cardmarket pages, fetches exchange rates from **api-lambda**, and replaces prices in the DOM
+   Manifest V3 extension for Chrome and Firefox built with Plasmo. It injects a content script on Cardmarket pages, fetches exchange rates from **api-lambda**, and replaces prices in the DOM
 2. **api-lambda**:  
-   - AWS Lambda function that retrieves currency exchange rates from https://exchangerate-api.com and caches the result in a DynamoDB table
-   - [Example production API response for USD](https://34wx13a345.execute-api.eu-central-1.amazonaws.com/Prod/currency/USD)
+   AWS Lambda function that retrieves currency exchange rates from https://exchangerate-api.com and caches the result in a DynamoDB table
 
 ## ⚒️ Continuous delivery
 
-On every push to `main`, after the API is deployed, the workflow submits the extension to the Chrome Web Store and to addons.mozilla.org (AMO). The packages are also kept as the `chrome-extension` and `firefox-extension` artifacts.
+On every push to `main`, the workflow deploys the API, then submits the extension to the Chrome Web Store, addons.mozilla.org (AMO) and Edge Add-ons. A store gets a version only if it is newer than the one already there. Packages for all four browsers are kept as workflow artifacts. Opera is not submitted automatically due to lack of public API.
 
-Chrome Web Store: when a newer extension version is ready, the workflow cancels any older version still under review before uploading the new package. If the upload fails, the earlier review stays cancelled. An approved version awaiting manual publication blocks a newer submission.
+| Name | Type | Value |
+| --- | --- | --- |
+| `AWS_DEPLOY_ROLE_ARN` | variable | IAM role for the SAM stack and artifact bucket |
+| `CWS_WORKLOAD_IDENTITY_PROVIDER` | variable | Google Cloud Workload Identity Provider resource name |
+| `CWS_SERVICE_ACCOUNT` | variable | Service account authorized in the Chrome Web Store dashboard |
+| `CWS_PUBLISHER_ID` | variable | Chrome Web Store publisher ID |
+| `CWS_EXTENSION_ID` | variable | Chrome Web Store extension ID |
+| `EDGE_PRODUCT_ID` | variable | Partner Center product ID |
+| `EDGE_CRX_ID` | variable | Edge Add-ons extension ID |
+| `AMO_JWT_ISSUER` | secret | [AMO API key](https://addons.mozilla.org/developers/addon/api/key/) |
+| `AMO_JWT_SECRET` | secret | AMO API secret |
+| `EDGE_CLIENT_ID` | secret | Edge Add-ons API client ID |
+| `EDGE_API_KEY` | secret | Edge Add-ons API key |
 
-AMO: the workflow uploads a version only when it is newer than every version already on AMO, so a push without a version bump is skipped. It attaches the source code of `plasmo-extension` (as `git archive` of the commit) and build instructions for the reviewers. An older version still awaiting review is not cancelled; AMO reviews them in turn. The first version of the add-on must be submitted manually, as AMO's API can only add versions to an existing listed add-on.
+## 🔑 API key
 
-Configure these repository variables before the first deployment.
-
-| Variable | Value |
-| --- | --- |
-| `AWS_DEPLOY_ROLE_ARN` | IAM role ARN for the existing SAM stack and artifact bucket |
-| `CWS_WORKLOAD_IDENTITY_PROVIDER` | Full Google Cloud Workload Identity Provider resource name |
-| `CWS_SERVICE_ACCOUNT` | Google Cloud service account email authorized in the Chrome Web Store Developer Dashboard |
-| `CWS_PUBLISHER_ID` | Chrome Web Store publisher ID |
-| `CWS_EXTENSION_ID` | Chrome Web Store ID of the existing extension |
-
-Configure these repository secrets for AMO. Generate them on the [AMO API credentials page](https://addons.mozilla.org/developers/addon/api/key/) with an account that is an author of the add-on.
-
-| Secret | Value |
-| --- | --- |
-| `AMO_JWT_ISSUER` | AMO API key (JWT issuer), e.g. `user:12345:67` |
-| `AMO_JWT_SECRET` | AMO API secret (JWT secret) |
-
-### Exchange Rates API key
-
-The Lambda reads its https://exchangerate-api.com key at runtime from the SSM Parameter Store SecureString parameter `/currency-conversion/exchange-rates-api-key` (encrypted with the AWS managed `aws/ssm` key). Create it once in `eu-central-1` before the first deployment, and use the same command with `--overwrite` to rotate the key:
+The Lambda reads its https://exchangerate-api.com key at runtime from the SSM Parameter Store SecureString parameter `/currency-conversion/exchange-rates-api-key`. Create it once in `eu-central-1` before the first deployment, and use the same command with `--overwrite` to rotate the key:
 
 ```bash
 aws ssm put-parameter --region eu-central-1 --type SecureString --name /currency-conversion/exchange-rates-api-key --value '<your-api-key>'
 ```
-
-A different parameter name can be passed with the `ExchangeRatesApiKeyParameterName` stack parameter (without the leading slash).
 
 ## 🖼️ Screenshots
 ![img](https://github.com/deru303/lab6/assets/82843647/4adf8425-a548-462e-b2b9-ce11301a304e)
 
 ## 📝 Contributions guidelines
 
-1. When creating a new PR, please remember to always apply the correct label(s).
+1. When creating a new PR or a new issue, please remember to always apply the correct label(s).
 2. This project follows semantic versioning. Always bump `package.json` versions whenever the source code or any dependency changes.
