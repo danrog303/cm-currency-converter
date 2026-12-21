@@ -43,7 +43,7 @@ const describeRate = (settings: CurrencySettings, rate: number): string => {
     return "Prices stay in euro"
   }
 
-  return `1 € = ${formatLocalCurrency(rate, settings)}`
+  return `1 € = ${formatLocalCurrency(rate, settings)} today`
 }
 
 const getRatePreviewText = (preview: RatePreview): string => {
@@ -52,10 +52,10 @@ const getRatePreviewText = (preview: RatePreview): string => {
   }
 
   if (preview.state === "unavailable") {
-    return "Exchange rate unavailable right now"
+    return "Couldn't load today's rate. Check your connection."
   }
 
-  return "Loading exchange rate..."
+  return "Loading today's rate..."
 }
 
 function IndexPopup() {
@@ -128,13 +128,8 @@ function IndexPopup() {
 
   const header = (
     <header className="popup-header">
-      <span className="brand-mark" aria-hidden="true">
-        <span style={brandIconStyle} />
-      </span>
-      <div>
-        <h1>Currency Converter</h1>
-        <p>for Cardmarket</p>
-      </div>
+      <span className="brand-icon" style={brandIconStyle} aria-hidden="true" />
+      <h1>Cardmarket Currency Converter</h1>
     </header>
   )
 
@@ -142,9 +137,9 @@ function IndexPopup() {
     return (
       <main className="popup">
         {header}
-        <div className="card" role="status">
-          Loading...
-        </div>
+        <p className="hint" role="status">
+          Loading your currency...
+        </p>
       </main>
     )
   }
@@ -152,12 +147,12 @@ function IndexPopup() {
   return (
     <main className="popup">
       {header}
-      <section className="card">
+      <section className="field">
         <div className="field-heading">
-          <label htmlFor="currency">Target currency</label>
+          <label htmlFor="currency">Show prices in</label>
           <span className="save-state" data-state={saveState} role="status">
             {saveState === "saved" && "Saved"}
-            {saveState === "error" && "Could not save"}
+            {saveState === "error" && "Couldn't save. Try again."}
           </span>
         </div>
         <select id="currency" value={currencyCode} onChange={handleCurrencyChange}>
@@ -170,8 +165,8 @@ function IndexPopup() {
         <p className="rate" data-state={ratePreview.state}>
           {getRatePreviewText(ratePreview)}
         </p>
+        <p className="hint">Refresh open Cardmarket tabs if prices don't update.</p>
       </section>
-      <p className="hint">Refresh open Cardmarket tabs if prices don't update.</p>
       <footer className="popup-footer">
         <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">
           <svg

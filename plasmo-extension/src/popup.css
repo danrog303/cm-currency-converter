@@ -1,37 +1,33 @@
+/*
+ * Neutrals are tinted toward the lime accent hue so the dark theme reads as warm graphite
+ * rather than default navy. The accent marks state only: focus, "Saved" and hovered links.
+ */
 :root {
   color-scheme: dark;
-  --background: #0f1625;
-  --surface: #18243a;
-  --surface-raised: #1f2e49;
-  --border: #33476a;
-  --control-border: #627793;
-  --text: #f5f7ff;
-  --muted: #a9b8d0;
-  --accent: #baff5c;
-  --accent-hover: #d0ff93;
-  --accent-text: #baff5c;
-  --on-accent: #17260e;
-  --error: #ffabab;
-  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 25%);
+  --background: oklch(0.19 0.008 125);
+  --control: oklch(0.245 0.01 125);
+  --divider: oklch(0.3 0.01 125);
+  --control-border: oklch(0.46 0.012 125);
+  --text: oklch(0.95 0.008 125);
+  --muted: oklch(0.76 0.012 125);
+  --accent-text: oklch(0.86 0.15 128);
+  --error: oklch(0.78 0.11 25);
   background: var(--background);
   color: var(--text);
-  font: 14px/1.4 system-ui, sans-serif;
+  font: 14px/1.45 system-ui, sans-serif;
 }
 
 @media (prefers-color-scheme: light) {
   :root {
     color-scheme: light;
-    --background: #f2f5fa;
-    --surface: #ffffff;
-    --surface-raised: #ffffff;
-    --border: #dbe2ec;
-    --control-border: #7a889e;
-    --text: #111828;
-    --muted: #4a5871;
-    --accent-hover: #a9e94f;
-    --accent-text: #2f6a00;
-    --error: #b42318;
-    --shadow: 0 1px 2px rgb(17 24 40 / 6%), 0 6px 18px rgb(17 24 40 / 7%);
+    --background: oklch(0.985 0.004 125);
+    --control: oklch(0.995 0.003 125);
+    --divider: oklch(0.9 0.008 125);
+    --control-border: oklch(0.6 0.015 125);
+    --text: oklch(0.22 0.01 125);
+    --muted: oklch(0.45 0.015 125);
+    --accent-text: oklch(0.47 0.13 135);
+    --error: oklch(0.5 0.17 27);
   }
 }
 
@@ -46,30 +42,21 @@ body {
 
 .popup {
   display: grid;
-  gap: 14px;
-  padding: 16px;
+  gap: 20px;
+  padding: 16px 16px 12px;
 }
 
 .popup-header {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
-.brand-mark {
-  display: grid;
+.brand-icon {
   flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--accent);
-}
-
-.brand-mark span {
-  width: 22px;
-  height: 22px;
-  background: var(--on-accent);
+  width: 18px;
+  height: 18px;
+  background: var(--text);
   mask-position: center;
   mask-repeat: no-repeat;
   mask-size: contain;
@@ -78,45 +65,31 @@ body {
 .popup-header h1 {
   margin: 0;
   font-size: 16px;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  font-weight: 650;
+  line-height: 1.25;
 }
 
-.popup-header p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.card {
+.field {
   display: grid;
   gap: 8px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
 }
 
+/* A fixed height keeps the select still while "Saved" appears and disappears. */
 .field-heading {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  height: 20px;
   justify-content: space-between;
   gap: 8px;
 }
 
 .field-heading label {
-  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--muted);
 }
 
 .save-state {
-  font-size: 12px;
-  font-weight: 600;
   color: var(--accent-text);
+  font-size: 12px;
 }
 
 .save-state[data-state="error"] {
@@ -127,18 +100,18 @@ body {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 10px;
   border: 1px solid var(--control-border);
-  border-radius: 8px;
-  background: var(--surface-raised);
+  border-radius: 6px;
+  background: var(--control);
   color: var(--text);
   font: inherit;
   cursor: pointer;
 }
 
 .popup select:hover {
-  border-color: var(--accent-text);
+  border-color: var(--muted);
 }
 
 .popup :focus-visible {
@@ -147,37 +120,31 @@ body {
 }
 
 .rate {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
+  margin: 4px 0 0;
   font-variant-numeric: tabular-nums;
 }
 
 .rate[data-state="loading"],
 .rate[data-state="unavailable"] {
   color: var(--muted);
-  font-size: 13px;
-  font-weight: 400;
 }
 
 .hint {
   margin: 0;
-  padding: 0 2px;
   color: var(--muted);
   font-size: 12px;
 }
 
 .popup-footer {
   padding-top: 12px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--divider);
   font-size: 12px;
-  text-align: center;
 }
 
 .popup-footer a {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   color: var(--muted);
   text-underline-offset: 3px;
 }
