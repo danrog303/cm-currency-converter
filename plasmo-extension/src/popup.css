@@ -6,7 +6,6 @@
   color-scheme: dark;
   --background: oklch(0.19 0.008 125);
   --control: oklch(0.245 0.01 125);
-  --divider: oklch(0.3 0.01 125);
   --control-border: oklch(0.46 0.012 125);
   --text: oklch(0.95 0.008 125);
   --muted: oklch(0.76 0.012 125);
@@ -22,7 +21,6 @@
     color-scheme: light;
     --background: oklch(0.985 0.004 125);
     --control: oklch(0.995 0.003 125);
-    --divider: oklch(0.9 0.008 125);
     --control-border: oklch(0.6 0.015 125);
     --text: oklch(0.22 0.01 125);
     --muted: oklch(0.45 0.015 125);
@@ -136,8 +134,6 @@ body {
 }
 
 .popup-footer {
-  padding-top: 12px;
-  border-top: 1px solid var(--divider);
   font-size: 12px;
 }
 
