@@ -129,7 +129,10 @@ function IndexPopup() {
   const header = (
     <header className="popup-header">
       <span className="brand-icon" style={brandIconStyle} aria-hidden="true" />
-      <h1>Cardmarket Currency Converter</h1>
+      <div>
+        <h1>Currency Converter</h1>
+        <p>for Cardmarket</p>
+      </div>
     </header>
   )
 

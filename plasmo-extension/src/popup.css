@@ -69,13 +69,13 @@ body {
 .popup-header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .brand-icon {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   background: var(--text);
   mask-position: center;
   mask-repeat: no-repeat;
@@ -84,9 +84,15 @@ body {
 
 .popup-header h1 {
   margin: 0;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 650;
-  line-height: 1.25;
+  line-height: 1.2;
+}
+
+.popup-header p {
+  margin: 1px 0 0;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .field {
