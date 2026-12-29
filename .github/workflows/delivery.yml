@@ -78,7 +78,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26
-      - uses: aws-actions/setup-sam@341eee193f458fa5aae5d52c94b0c5cf3a1c5a52 # v3
+      - uses: aws-actions/setup-sam@da88d1b082e22d079debc2b7a9a175a575bbb9c0 # v3
       - run: sam validate --lint --region eu-central-1
       - run: sam build --build-dir "$RUNNER_TEMP/sam-build"
       - if: github.event_name == 'push'
@@ -114,7 +114,7 @@ jobs:
           name: sam-build
           path: ${{ runner.temp }}
       - run: tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/sam-build.tar.gz"
-      - uses: aws-actions/setup-sam@341eee193f458fa5aae5d52c94b0c5cf3a1c5a52 # v3
+      - uses: aws-actions/setup-sam@da88d1b082e22d079debc2b7a9a175a575bbb9c0 # v3
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
